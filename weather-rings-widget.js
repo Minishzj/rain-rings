@@ -1,8 +1,8 @@
 // Weather rings widget for Scriptable (free iPhone app)
-// Medium widget: your current city, today as two clocks (AM and PM) with rain and sun,
-// a rain summary and the best time to go out. After sunset it shows tomorrow.
-// It uses your current location. To pin a place instead, set the widget parameter to: name,lat,lon
-// for example: Almere,52.37,5.21
+// Medium widget: the place, today's date, today as two clocks (AM and PM) with rain and sun,
+// a rain summary and the best time to go out.
+// Open the script in Scriptable to type a place or use your location.
+// Or set the widget parameter to a place name (Almere) or name,lat,lon (Almere,52.37,5.21).
 // Tap the widget to open the web app.
 
 const APP_URL = "https://minishzj.github.io/rain-rings/";
@@ -10,11 +10,94 @@ const LIKELY = 50, MINMM = 0.1;
 const S = 2; // drawing scale, the canvas is 1400 x 660 for a sharp picture
 const SNOWCODE = c => (c >= 71 && c <= 77) || c === 85 || c === 86;
 
-async function getPlace() {
-  const p = (args.widgetParameter || "").split(",");
-  if (p.length >= 3 && !isNaN(parseFloat(p[1])) && !isNaN(parseFloat(p[2]))) {
-    return { name: p[0].trim(), lat: parseFloat(p[1]), lon: parseFloat(p[2]) };
+// Place choice. Order: widget parameter, a place you typed, your current location, Almere.
+async function geoSearch(q) {
+  const out = [];
+  try {
+    const j = await new Request("https://photon.komoot.io/api/?limit=5&q=" + encodeURIComponent(q)).loadJSON();
+    (j.features || []).forEach(f => {
+      const p = f.properties || {}, c = f.geometry.coordinates;
+      const parts = [p.name, p.city || p.county, p.state, p.country].filter((v, i, a) => v && a.indexOf(v) === i);
+      out.push({ name: p.name || q, label: parts.join(", "), lat: c[1], lon: c[0] });
+    });
+  } catch (e) {}
+  if (!out.length) {
+    try {
+      const j = await new Request("https://geocoding-api.open-meteo.com/v1/search?count=5&name=" + encodeURIComponent(q)).loadJSON();
+      (j.results || []).forEach(r => out.push({
+        name: r.name, label: [r.name, r.admin1, r.country].filter(Boolean).join(", "), lat: r.latitude, lon: r.longitude
+      }));
+    } catch (e) {}
   }
+  return out;
+}
+
+function saveSetting(v) { try { Keychain.set("weather-rings-setting", JSON.stringify(v)); } catch (e) {} }
+function loadSetting() {
+  try { if (Keychain.contains("weather-rings-setting")) return JSON.parse(Keychain.get("weather-rings-setting")); } catch (e) {}
+  return null;
+}
+
+// Runs when you open the script in Scriptable. Lets you type a place or use your location.
+async function chooser() {
+  const a = new Alert();
+  a.title = "Weather rings";
+  const cur = loadSetting();
+  a.message = cur && cur.mode === "fixed" ? "Now showing " + cur.place.name : "Now using your location";
+  a.addAction("Preview widget");
+  a.addAction("Type a place");
+  a.addAction("Use my location");
+  a.addCancelAction("Close");
+  const i = await a.presentSheet();
+  if (i === 2) { saveSetting({ mode: "auto" }); return "preview"; }
+  if (i !== 1) return i === 0 ? "preview" : "close";
+  while (true) {
+    const q = new Alert();
+    q.title = "Which place?";
+    q.message = "A city, a village or a neighbourhood";
+    q.addTextField("Where?", "");
+    q.addAction("Search");
+    q.addCancelAction("Cancel");
+    if ((await q.presentAlert()) !== 0) return "close";
+    const text = q.textFieldValue(0).trim();
+    if (!text) continue;
+    const res = await geoSearch(text);
+    if (!res.length) {
+      const n = new Alert(); n.title = "Nothing found"; n.message = "Try another spelling"; n.addAction("OK"); await n.presentAlert();
+      continue;
+    }
+    let pick = res[0];
+    if (res.length > 1) {
+      const m = new Alert(); m.title = "Pick one";
+      res.forEach(r => m.addAction(r.label));
+      m.addCancelAction("Back");
+      const k = await m.presentSheet();
+      if (k < 0) continue;
+      pick = res[k];
+    }
+    saveSetting({ mode: "fixed", place: { name: pick.name, lat: pick.lat, lon: pick.lon } });
+    return "preview";
+  }
+}
+
+async function getPlace() {
+  const param = (args.widgetParameter || "").trim();
+  if (param) {
+    const p = param.split(",");
+    if (p.length >= 3 && !isNaN(parseFloat(p[1])) && !isNaN(parseFloat(p[2]))) {
+      return { name: p[0].trim(), lat: parseFloat(p[1]), lon: parseFloat(p[2]) };
+    }
+    const key = "weather-rings-geo-" + param.toLowerCase();
+    try { if (Keychain.contains(key)) return JSON.parse(Keychain.get(key)); } catch (e) {}
+    const r = await geoSearch(param);
+    if (r.length) {
+      const place = { name: r[0].name, lat: r[0].lat, lon: r[0].lon };
+      try { Keychain.set(key, JSON.stringify(place)); } catch (e) {}
+      return place;
+    }
+  }
+  const set = loadSetting();
+  if (set && set.mode === "fixed" && set.place) return set.place;
   try {
     Location.setAccuracyToThreeKilometers();
     const l = await Location.current();
@@ -215,12 +298,11 @@ async function createWidget() {
   }
   const now = new Date();
   const nowH = now.getHours() + now.getMinutes() / 60;
-  let di = 0, d = build(data, aq, 0), best = bestOut(d, nowH), tomorrow = false;
-  if (best.over && data.daily.time.length > 1) {
-    di = 1; d = build(data, aq, 1); best = bestOut(d, 0); tomorrow = true;
-  }
-  const hereH = tomorrow ? null : nowH;
-  const rain = rainLine(d, tomorrow ? 0 : nowH);
+  const d = build(data, aq, 0), best = bestOut(d, nowH), tomorrow = false;
+  const hereH = nowH;
+  const rain = rainLine(d, nowH);
+  const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"], MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  const dateText = DAYS[now.getDay()] + " " + now.getDate() + " " + MON[now.getMonth()];
   // current temperature
   let curT = d.tmax;
   if (!tomorrow) { const x = d.hrs.find(o => o.h === now.getHours()); if (x && x.t != null) curT = x.t; }
@@ -231,7 +313,7 @@ async function createWidget() {
 
   // left column
   text(ctx, PLACE.name, 26, 22, 250, 40, 30, "#ffffff", true);
-  text(ctx, tomorrow ? "Tomorrow" : "Now", 26, 66, 250, 26, 18, "#8b95a8", false);
+  text(ctx, dateText, 26, 66, 250, 26, 18, "#8b95a8", false);
   text(ctx, Math.round(curT) + "°", 26, 86, 250, 70, 58, "#ffffff", true);
   text(ctx, Math.round(d.tmax) + "° / " + Math.round(d.tmin) + "°", 26, 158, 250, 28, 20, "#8b95a8", false);
   text(ctx, rain.text, 26, 192, 250, 28, 21, rain.wet ? "#7fb6f2" : "#8b95a8", false);
@@ -240,7 +322,7 @@ async function createWidget() {
     text(ctx, best.time, 26, 258, 250, 40, 32, "#3ddc97", true);
   } else {
     text(ctx, "Go out", 26, 238, 250, 24, 17, "#8b95a8", false);
-    text(ctx, best.none || "Not today", 26, 262, 250, 36, 24, "#3ddc97", true);
+    text(ctx, best.over ? "Daylight is over" : best.none || "Not today", 26, 262, 250, 36, 24, "#3ddc97", true);
   }
 
   // faces
@@ -251,6 +333,10 @@ async function createWidget() {
   return w;
 }
 
-const widget = await createWidget();
-if (config.runsInWidget) Script.setWidget(widget); else await widget.presentMedium();
+let go = "preview";
+if (!config.runsInWidget) go = await chooser();
+if (go === "preview") {
+  const widget = await createWidget();
+  if (config.runsInWidget) Script.setWidget(widget); else await widget.presentMedium();
+}
 Script.complete();
