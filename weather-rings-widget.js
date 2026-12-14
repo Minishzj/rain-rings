@@ -1,8 +1,10 @@
 // Weather rings widget for Scriptable (free iPhone app)
 // Medium widget: the place, today's date, today as two clocks (AM and PM) with rain and sun,
 // a rain summary and the best time to go out.
-// Open the script in Scriptable to type a place or use your location.
-// Or set the widget parameter to a place name (Almere) or name,lat,lon (Almere,52.37,5.21).
+// Medium widget: today. Large widget: today plus the next three days underneath.
+// Open the script in Scriptable to add places, pick the default one, or use your location.
+// For a different place in each widget, set that widget's parameter to a saved place name (Almere)
+// or any place name, or name,lat,lon (Almere,52.37,5.21).
 // Tap the widget to open the web app.
 
 const APP_URL = "https://minishzj.github.io/rain-rings/";
@@ -32,25 +34,15 @@ async function geoSearch(q) {
   return out;
 }
 
-function saveSetting(v) { try { Keychain.set("weather-rings-setting", JSON.stringify(v)); } catch (e) {} }
-function loadSetting() {
-  try { if (Keychain.contains("weather-rings-setting")) return JSON.parse(Keychain.get("weather-rings-setting")); } catch (e) {}
-  return null;
-}
+function kget(k, fb) { try { if (Keychain.contains(k)) return JSON.parse(Keychain.get(k)); } catch (e) {} return fb; }
+function kset(k, v) { try { Keychain.set(k, JSON.stringify(v)); } catch (e) {} }
+const loadSetting = () => kget("weather-rings-setting", null);
+const saveSetting = v => kset("weather-rings-setting", v);
+const loadPlaces = () => kget("weather-rings-places", []);
+const savePlaces = v => kset("weather-rings-places", v);
 
-// Runs when you open the script in Scriptable. Lets you type a place or use your location.
-async function chooser() {
-  const a = new Alert();
-  a.title = "Weather rings";
-  const cur = loadSetting();
-  a.message = cur && cur.mode === "fixed" ? "Now showing " + cur.place.name : "Now using your location";
-  a.addAction("Preview widget");
-  a.addAction("Type a place");
-  a.addAction("Use my location");
-  a.addCancelAction("Close");
-  const i = await a.presentSheet();
-  if (i === 2) { saveSetting({ mode: "auto" }); return "preview"; }
-  if (i !== 1) return i === 0 ? "preview" : "close";
+// Type a place, search, pick one. Returns { name, lat, lon } or null.
+async function typePlace() {
   while (true) {
     const q = new Alert();
     q.title = "Which place?";
@@ -58,7 +50,7 @@ async function chooser() {
     q.addTextField("Where?", "");
     q.addAction("Search");
     q.addCancelAction("Cancel");
-    if ((await q.presentAlert()) !== 0) return "close";
+    if ((await q.presentAlert()) !== 0) return null;
     const text = q.textFieldValue(0).trim();
     if (!text) continue;
     const res = await geoSearch(text);
@@ -75,9 +67,58 @@ async function chooser() {
       if (k < 0) continue;
       pick = res[k];
     }
-    saveSetting({ mode: "fixed", place: { name: pick.name, lat: pick.lat, lon: pick.lon } });
-    return "preview";
+    return { name: pick.name, lat: pick.lat, lon: pick.lon };
   }
+}
+
+// Runs when you open the script in Scriptable.
+async function chooser() {
+  const a = new Alert();
+  a.title = "Weather rings";
+  const cur = loadSetting(), places = loadPlaces();
+  a.message = (cur && cur.mode === "fixed" ? "Default: " + cur.place.name : "Default: your location") +
+    (places.length ? "\nSaved: " + places.map(p => p.name).join(", ") : "") +
+    "\nFor another place in a second widget, put its name in that widget's parameter.";
+  a.addAction("Preview medium");
+  a.addAction("Preview large");
+  a.addAction("Add a place");
+  a.addAction("Choose default place");
+  a.addAction("Remove a place");
+  a.addCancelAction("Close");
+  const i = await a.presentSheet();
+  if (i === 0) return "medium";
+  if (i === 1) return "large";
+  if (i === 2) {
+    const p = await typePlace();
+    if (!p) return "close";
+    const list = loadPlaces().filter(x => x.name.toLowerCase() !== p.name.toLowerCase());
+    list.push(p); savePlaces(list);
+    saveSetting({ mode: "fixed", place: p });
+    return "medium";
+  }
+  if (i === 3) {
+    const m = new Alert(); m.title = "Default place";
+    m.addAction("My location");
+    places.forEach(p => m.addAction(p.name));
+    m.addCancelAction("Back");
+    const k = await m.presentSheet();
+    if (k < 0) return "close";
+    saveSetting(k === 0 ? { mode: "auto" } : { mode: "fixed", place: places[k - 1] });
+    return "medium";
+  }
+  if (i === 4) {
+    if (!places.length) return "close";
+    const m = new Alert(); m.title = "Remove which place?";
+    places.forEach(p => m.addAction(p.name));
+    m.addCancelAction("Back");
+    const k = await m.presentSheet();
+    if (k < 0) return "close";
+    const gone = places[k];
+    savePlaces(places.filter((p, j) => j !== k));
+    if (cur && cur.mode === "fixed" && cur.place.name === gone.name) saveSetting({ mode: "auto" });
+    return "close";
+  }
+  return "close";
 }
 
 async function getPlace() {
@@ -87,12 +128,15 @@ async function getPlace() {
     if (p.length >= 3 && !isNaN(parseFloat(p[1])) && !isNaN(parseFloat(p[2]))) {
       return { name: p[0].trim(), lat: parseFloat(p[1]), lon: parseFloat(p[2]) };
     }
+    const saved = loadPlaces().find(x => x.name.toLowerCase() === param.toLowerCase());
+    if (saved) return saved;
     const key = "weather-rings-geo-" + param.toLowerCase();
-    try { if (Keychain.contains(key)) return JSON.parse(Keychain.get(key)); } catch (e) {}
+    const cached = kget(key, null);
+    if (cached) return cached;
     const r = await geoSearch(param);
     if (r.length) {
       const place = { name: r[0].name, lat: r[0].lat, lon: r[0].lon };
-      try { Keychain.set(key, JSON.stringify(place)); } catch (e) {}
+      kset(key, place);
       return place;
     }
   }
@@ -107,18 +151,17 @@ async function getPlace() {
       if (g && g[0]) name = g[0].locality || g[0].subLocality || g[0].administrativeArea || name;
     } catch (e) {}
     const place = { name: name, lat: l.latitude, lon: l.longitude };
-    try { Keychain.set("weather-rings-place", JSON.stringify(place)); } catch (e) {}
+    kset("weather-rings-place", place);
     return place;
   } catch (e) {
-    try { if (Keychain.contains("weather-rings-place")) return JSON.parse(Keychain.get("weather-rings-place")); } catch (e2) {}
-    return { name: "Almere", lat: 52.37, lon: 5.21 };
+    return kget("weather-rings-place", { name: "Almere", lat: 52.37, lon: 5.21 });
   }
 }
 
 async function getAir(PLACE) {
   try {
     const url = "https://air-quality-api.open-meteo.com/v1/air-quality?latitude=" + PLACE.lat + "&longitude=" + PLACE.lon +
-      "&hourly=european_aqi,pm2_5&timezone=auto&forecast_days=2&domains=cams_global";
+      "&hourly=european_aqi,pm2_5&timezone=auto&forecast_days=4&domains=cams_global";
     const j = await new Request(url).loadJSON();
     const m = {};
     (j.hourly.time || []).forEach((t, i) => {
@@ -132,7 +175,7 @@ async function getAir(PLACE) {
 async function getData(PLACE) {
   const url = "https://api.open-meteo.com/v1/forecast?latitude=" + PLACE.lat + "&longitude=" + PLACE.lon +
     "&hourly=precipitation,snowfall,precipitation_probability,weather_code,temperature_2m,wind_speed_10m,sunshine_duration" +
-    "&daily=temperature_2m_max,temperature_2m_min,sunrise,sunset&timezone=auto&forecast_days=2";
+    "&daily=temperature_2m_max,temperature_2m_min,sunrise,sunset&timezone=auto&forecast_days=4";
   return await new Request(url).loadJSON();
 }
 
@@ -253,7 +296,7 @@ function text(ctx, s, x, y, w, h, size, hex, bold, align) {
 }
 
 function face(ctx, d, base, cx, cy, R, label, win, nowH) {
-  const W = R * 0.17, gap = W * 0.8;
+  const k = R / 80, W = R * 0.17, gap = W * 0.8;
   const rr = R - W / 2, sr = rr - W - gap;
   // faint tracks
   arc(ctx, cx, cy, rr, 0, 11.99, "#2a3350", W, 1);
@@ -279,19 +322,34 @@ function face(ctx, d, base, cx, cy, R, label, win, nowH) {
   // best time arc, outside the rain ring
   if (win && win.s != null) {
     const a = Math.max(win.s, base), b = Math.min(win.e, base + 12);
-    if (b > a) arc(ctx, cx, cy, rr + W / 2 + 5, a - base, b - base, "#3ddc97", 5, 1, true);
+    if (b > a) arc(ctx, cx, cy, rr + W / 2 + 5 * k, a - base, b - base, "#3ddc97", Math.max(3, 5 * k), 1, true);
   }
   // now hand
   if (nowH != null && nowH >= base && nowH < base + 12) {
     const t = nowH - base;
     const p0 = pt(cx, cy, sr - W / 2 - 2, t), p1 = pt(cx, cy, rr + W / 2 + 2, t);
     const hand = new Path(); hand.move(p0); hand.addLine(p1);
-    ctx.addPath(hand); ctx.setStrokeColor(Color.white()); ctx.setLineWidth(3.5 * S); ctx.strokePath();
+    ctx.addPath(hand); ctx.setStrokeColor(Color.white()); ctx.setLineWidth(Math.max(2, 3.5 * k) * S); ctx.strokePath();
   }
-  text(ctx, label, cx - 30, cy - 12, 60, 24, 17, "#9aa4b4", true, "c");
+  const ls = Math.max(10, 17 * k);
+  text(ctx, label, cx - 30, cy - ls * 0.7, 60, 24, ls, "#9aa4b4", true, "c");
 }
 
-async function createWidget() {
+const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"], MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+function dayCard(ctx, data, aq, di, x0, y0) {
+  const d = build(data, aq, di), best = bestOut(d, 0), rain = rainLine(d, 0);
+  const date = new Date(); date.setDate(date.getDate() + di);
+  text(ctx, DAYS[date.getDay()] + " " + date.getDate(), x0, y0, 200, 32, 24, "#ffffff", true);
+  text(ctx, Math.round(d.tmax) + "\u00b0 / " + Math.round(d.tmin) + "\u00b0", x0, y0 + 34, 200, 24, 17, "#8b95a8", false);
+  const cy = y0 + 125, R = 44;
+  face(ctx, d, 0, x0 + 50, cy, R, "AM", best, null);
+  face(ctx, d, 12, x0 + 152, cy, R, "PM", best, null);
+  text(ctx, best.time ? "Go out " + best.time : "Stay in", x0, y0 + 205, 205, 28, 19, best.time ? "#3ddc97" : "#8b95a8", true);
+  text(ctx, rain.text, x0, y0 + 245, 205, 24, 16, rain.wet ? "#7fb6f2" : "#8b95a8", false);
+}
+
+async function createWidget(family) {
   const w = new ListWidget();
   w.url = APP_URL;
   w.backgroundColor = new Color("#0f1420");
@@ -302,47 +360,47 @@ async function createWidget() {
     const t = w.addText("Can't reach the weather service"); t.textColor = Color.white(); t.font = Font.systemFont(14);
     return w;
   }
+  const large = family === "large" || family === "extraLarge";
+  const HH = large ? 735 : 330;
   const now = new Date();
   const nowH = now.getHours() + now.getMinutes() / 60;
-  const d = build(data, aq, 0), best = bestOut(d, nowH), tomorrow = false;
-  const hereH = nowH;
+  const d = build(data, aq, 0), best = bestOut(d, nowH);
   const rain = rainLine(d, nowH);
-  const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"], MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
   const dateText = DAYS[now.getDay()] + " " + now.getDate() + " " + MON[now.getMonth()];
-  // current temperature
   let curT = d.tmax;
-  if (!tomorrow) { const x = d.hrs.find(o => o.h === now.getHours()); if (x && x.t != null) curT = x.t; }
+  const x = d.hrs.find(o => o.h === now.getHours()); if (x && x.t != null) curT = x.t;
 
   const ctx = new DrawContext();
-  ctx.size = new Size(700 * S, 330 * S); ctx.opaque = false; ctx.respectScreenScale = false;
-  ctx.setFillColor(new Color("#0f1420")); ctx.fillRect(new Rect(0, 0, 700 * S, 330 * S));
+  ctx.size = new Size(700 * S, HH * S); ctx.opaque = false; ctx.respectScreenScale = false;
+  ctx.setFillColor(new Color("#0f1420")); ctx.fillRect(new Rect(0, 0, 700 * S, HH * S));
 
   // left column
   text(ctx, PLACE.name, 26, 22, 250, 40, 30, "#ffffff", true);
   text(ctx, dateText, 26, 66, 250, 26, 18, "#8b95a8", false);
-  text(ctx, Math.round(curT) + "°", 26, 86, 250, 70, 58, "#ffffff", true);
-  text(ctx, Math.round(d.tmax) + "° / " + Math.round(d.tmin) + "°", 26, 158, 250, 28, 20, "#8b95a8", false);
+  text(ctx, Math.round(curT) + "\u00b0", 26, 86, 250, 70, 58, "#ffffff", true);
+  text(ctx, Math.round(d.tmax) + "\u00b0 / " + Math.round(d.tmin) + "\u00b0", 26, 158, 250, 28, 20, "#8b95a8", false);
   text(ctx, rain.text, 26, 192, 250, 28, 21, rain.wet ? "#7fb6f2" : "#8b95a8", false);
-  if (best.time) {
-    text(ctx, "Go out", 26, 238, 250, 24, 17, "#8b95a8", false);
-    text(ctx, best.time, 26, 258, 250, 40, 32, "#3ddc97", true);
-  } else {
-    text(ctx, "Go out", 26, 238, 250, 24, 17, "#8b95a8", false);
-    text(ctx, best.over ? "Daylight is over" : best.none || "Not today", 26, 262, 250, 36, 24, "#3ddc97", true);
-  }
+  text(ctx, "Go out", 26, 238, 250, 24, 17, "#8b95a8", false);
+  if (best.time) text(ctx, best.time, 26, 258, 250, 40, 32, "#3ddc97", true);
+  else text(ctx, best.over ? "Daylight is over" : best.none || "Not today", 26, 262, 250, 36, 24, "#3ddc97", true);
 
   // faces
-  const R = 80, cy = 165;
-  face(ctx, d, 0, 382, cy, R, "AM", best, hereH);
-  face(ctx, d, 12, 580, cy, R, "PM", best, hereH);
+  face(ctx, d, 0, 382, 165, 80, "AM", best, nowH);
+  face(ctx, d, 12, 580, 165, 80, "PM", best, nowH);
+
+  // next three days
+  if (large) {
+    ctx.setFillColor(new Color("#222b42")); ctx.fillRect(new Rect(26 * S, 350 * S, 648 * S, 2 * S));
+    for (let i = 1; i <= 3; i++) dayCard(ctx, data, aq, i, 26 + (i - 1) * 224, 395);
+  }
   w.backgroundImage = ctx.getImage();
   return w;
 }
 
-let go = "preview";
-if (!config.runsInWidget) go = await chooser();
-if (go === "preview") {
-  const widget = await createWidget();
-  if (config.runsInWidget) Script.setWidget(widget); else await widget.presentMedium();
+let go = config.runsInWidget ? (config.widgetFamily || "medium") : await chooser();
+if (go === "medium" || go === "large" || go === "small" || go === "extraLarge") {
+  const widget = await createWidget(go);
+  if (config.runsInWidget) Script.setWidget(widget);
+  else if (go === "large") await widget.presentLarge(); else await widget.presentMedium();
 }
 Script.complete();
