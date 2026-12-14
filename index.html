@@ -183,7 +183,7 @@ a{color:var(--accent)}
 <div class="dnav" id="dayNav"></div>
 </section>
 
-<p class="sub">Forecast data from <a href="https://open-meteo.com/">Open-Meteo</a>, free for non-commercial use.</p>
+<p class="sub">Forecast data from <a href="https://open-meteo.com/">Open-Meteo</a>, free for non-commercial use. <span style="opacity:.6">Weather rings v24</span></p>
 </main>
 
 <script>
@@ -437,7 +437,8 @@ function pairHtml(d){
 }
 function layerBar(){
   return `<span class="lb lbtxt">Clocks</span>`+
-    LAYERS.map(([k,n0,ic0])=>{const sn=k==="rain"&&days.length&&days.every(d=>!d.full.some(x=>x.mm>=MINMM&&!x.snow))&&days.some(d=>d.full.some(x=>x.snow));const n=sn?"Snow":n0,ic=sn?"ti-snowflake":ic0;return `<button type="button" class="tg${layers.includes(k)?" on":""}" data-layer="${k}" aria-pressed="${layers.includes(k)}"><i class="ti ${ic}" aria-hidden="true"></i>${n}</button>`}).join("")+
+    LAYERS.map(([k,n0,ic0])=>{let n=n0,ic=ic0;if(k==="rain"&&days.length){const hs=days.some(d=>d.full.some(x=>x.mm>=MINMM&&x.snow)),hr=days.some(d=>d.full.some(x=>x.mm>=MINMM&&!x.snow));if(hs&&hr){n="Precip"}else if(hs){n="Snow";ic="ti-snowflake"}}
+return `<button type="button" class="tg${layers.includes(k)?" on":""}" data-layer="${k}" aria-pressed="${layers.includes(k)}"><i class="ti ${ic}" aria-hidden="true"></i>${n}</button>`}).join("")+
     `<span class="sep"></span><button type="button" class="tg${showBest?" on go":""}" data-best="1" aria-pressed="${showBest}"><i class="ti ti-walk" aria-hidden="true"></i>Go out</button>`;
 }
 function legendHtml(){
@@ -667,7 +668,7 @@ function renderDash(){
   const tiles=[
     ["ti-sun",(d.sun||0)<1800?"No sun":`${fmtSun(d.sun)} of sun`,`daylight ${fmtTime(d.sunrise)} to ${fmtTime(d.sunset)}`,"sun"],
     ["ti-temperature",`${r0(d.tmax)}° / ${r0(d.tmin)}°`,"high and low","temp"],
-    d.pk==="snow"&&d.snowCm>=0.1?["ti-snowflake",`${d.snowCm.toFixed(1)} cm of snow`,d.pmax!=null?`up to ${r0(d.pmax)}% chance`:"snow","rain"]:["ti-droplet",d.rainSum!=null?`${d.rainSum.toFixed(1)} mm`:"?",d.pmax!=null?`up to ${r0(d.pmax)}% chance`:"rain","rain"],
+    d.pk==="snow"&&d.snowCm>=0.1?["ti-snowflake",`${d.snowCm.toFixed(1)} cm of snow`,d.pmax!=null?`snow, up to ${r0(d.pmax)}%`:"snow","rain"]:["ti-droplet",d.rainSum!=null?`${d.rainSum.toFixed(1)} mm`:"?",d.pmax!=null?`${kindWord(d.pk)}, up to ${r0(d.pmax)}%`:"rain","rain"],
     ["ti-wind",d.windMax!=null?`${r0(d.windMax)} km/h`:"?",d.gust!=null?`gusts ${r0(d.gust)} km/h`:"wind","wind"],
   ];
   $("dashBody").innerHTML=`<div class="dhead"><i class="ti ${d.emo} big" aria-hidden="true"></i><div><h2>${esc(d.long)}</h2><p>${esc(place.name)}</p></div></div>
@@ -747,6 +748,7 @@ async function load(){
     try{if(ar&&ar.ok){const aj=await ar.json();aq={};(aj.hourly?.time||[]).forEach((t,i)=>{const a=aj.hourly.european_aqi?.[i],pm=aj.hourly.pm2_5?.[i];if(a!=null&&!(a===0&&!pm))aq[t]=a})}}catch(e){aq=null}
     days=buildDays(await r.json(),aq);
     $("status").textContent=place.name+(place.country?", "+place.country:"")+" · updated "+new Date().toLocaleTimeString("en-GB",{hour:"2-digit",minute:"2-digit"});
+    applyLayers();
     renderGrid();
     route();
   }catch(e){
