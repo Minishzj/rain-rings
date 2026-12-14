@@ -225,18 +225,24 @@ function pt(cx, cy, r, t) {
   const a = (t / 12) * 2 * Math.PI - Math.PI / 2;
   return new Point((cx + r * Math.cos(a)) * S, (cy + r * Math.sin(a)) * S);
 }
-function arc(ctx, cx, cy, r, t0, t1, hex, width, alpha) {
+// Ring segments are filled shapes (not thick strokes), so edges stay crisp and exact.
+// Each piece runs a hair past its end so neighbours leave no seam.
+function arc(ctx, cx, cy, r, t0, t1, hex, width, alpha, noOverlap) {
   if (t1 <= t0) return;
+  const full = t1 - t0 >= 11.99;
+  const e1 = full || noOverlap ? t1 : t1 + 0.02;
+  const r0 = r - width / 2, r1 = r + width / 2;
+  const steps = Math.max(3, Math.ceil((e1 - t0) * 24));
   const path = new Path();
-  const steps = Math.max(2, Math.ceil((t1 - t0) * 16));
   for (let i = 0; i <= steps; i++) {
-    const p = pt(cx, cy, r, t0 + (t1 - t0) * i / steps);
+    const p = pt(cx, cy, r1, t0 + (e1 - t0) * i / steps);
     if (i === 0) path.move(p); else path.addLine(p);
   }
+  for (let i = steps; i >= 0; i--) path.addLine(pt(cx, cy, r0, t0 + (e1 - t0) * i / steps));
+  path.closeSubpath();
   ctx.addPath(path);
-  ctx.setStrokeColor(new Color(hex, alpha == null ? 1 : alpha));
-  ctx.setLineWidth(width * S);
-  ctx.strokePath();
+  ctx.setFillColor(new Color(hex, alpha == null ? 1 : alpha));
+  ctx.fillPath();
 }
 function text(ctx, s, x, y, w, h, size, hex, bold, align) {
   ctx.setFont(bold ? Font.semiboldSystemFont(size * S) : Font.systemFont(size * S));
@@ -273,7 +279,7 @@ function face(ctx, d, base, cx, cy, R, label, win, nowH) {
   // best time arc, outside the rain ring
   if (win && win.s != null) {
     const a = Math.max(win.s, base), b = Math.min(win.e, base + 12);
-    if (b > a) arc(ctx, cx, cy, rr + W / 2 + 5, a - base, b - base, "#3ddc97", 4.5, 1);
+    if (b > a) arc(ctx, cx, cy, rr + W / 2 + 5, a - base, b - base, "#3ddc97", 5, 1, true);
   }
   // now hand
   if (nowH != null && nowH >= base && nowH < base + 12) {
