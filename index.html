@@ -204,11 +204,13 @@ a{color:var(--accent)}
 <div class="dnav" id="dayNav"></div>
 </section>
 
-<p class="sub">Forecast data from <a href="https://open-meteo.com/">Open-Meteo</a>, free for non-commercial use. <span style="opacity:.6">Weather rings v28</span></p>
+<p class="sub">Forecast data from <a href="https://open-meteo.com/">Open-Meteo</a>, free for non-commercial use. <span style="opacity:.6">Weather rings v29</span></p>
 </main>
 
 <style>
 /* v28: one 24 hour dial per day */
+.ring .mid .tm{display:block;font-size:11px;font-weight:500;color:#c9d4e6;margin-top:1px}.hero .ring .mid .tm,.bigpair .ring .mid .tm{font-size:15px}#grid .card:not(.hero) .ring .mid .tm{font-size:10px}
+.hero .go,.bigpair .go{display:block;text-align:center}.hero .go i,.bigpair .go i{display:inline-block;vertical-align:-2px;margin-right:6px;font-size:17px;line-height:1}.hero .go span,.bigpair .go span{display:inline}
 .pair{display:block;margin-top:4px}
 .ring{max-width:none}
 .hero .ring{max-width:250px}
@@ -440,7 +442,7 @@ function clockSvg(d){
   let disc=`<circle cx="${cx}" cy="${cy}" r="${dr}" fill="${NIGHTC}"/>`;
   if(sr!=null&&ss!=null&&ss>sr){
     const a0=ang(sr),a1=ang(ss),big=(ss-sr)>12?1:0;
-    disc+=`<path d="M${cx+dr*Math.cos(a0)} ${cy+dr*Math.sin(a0)}A${dr} ${dr} 0 ${big} 1 ${cx+dr*Math.cos(a1)} ${cy+dr*Math.sin(a1)}Z" fill="${DAYC}"/>`;
+    disc+=`<path d="M${cx} ${cy}L${cx+dr*Math.cos(a0)} ${cy+dr*Math.sin(a0)}A${dr} ${dr} 0 ${big} 1 ${cx+dr*Math.cos(a1)} ${cy+dr*Math.sin(a1)}Z" fill="${DAYC}"/>`;
   }
   let now="";
   if(d.di===0){const t=new Date(),h=t.getHours()+t.getMinutes()/60;now=`<g class="now" style="--a:${(((h+12)%24)/24*360).toFixed(1)}deg"><line x1="${cx}" y1="${cy-dr+2}" x2="${cx}" y2="${cy-EDGE-2}" stroke="var(--ink)" stroke-width="3" stroke-linecap="round"/><line x1="${cx}" y1="${cy-dr+2}" x2="${cx}" y2="${cy-dr-2}" stroke="#fff" stroke-width="3" stroke-linecap="round"/></g>`}
@@ -582,7 +584,7 @@ function showTime(el,ev){
     mk.setAttribute("x2",cx+(EDGE+2)*c);mk.setAttribute("y2",cy+(EDGE+2)*sn);
     mk2.setAttribute("x1",cx+8*c);mk2.setAttribute("y1",cy+8*sn);
     mk2.setAttribute("x2",cx+dr*c);mk2.setAttribute("y2",cy+dr*sn);
-    mid.innerHTML=layers.length>=3?midDefault(d):`<b>${clockTime(t)}</b><i class="ti ${hourIcon(x)} emo" aria-hidden="true"></i><small>${r0(x.t)}°</small>`;
+    mid.innerHTML=`<span class="dt">${r0(x.t)}\u00b0</span><span class="tm">${clockTime(t)}</span>`;
   });
   const sr=frac(d.sunrise),ss=frac(d.sunset),night=sr!=null&&ss!=null&&(t<sr||t>=ss);
   el.querySelector(".note").textContent=`${clockTime(t)}, ${r0(x.t)}°. `+hourText(x,night);
