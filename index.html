@@ -52,6 +52,18 @@ a{color:var(--accent)}
 .vibe .cav{color:var(--soft)}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 @media(max-width:400px){.layerbar .lb{display:none}}
+/* v27: toggle bar as five equal buttons, no overlap */
+.layerbar{display:flex;flex-wrap:nowrap;align-items:stretch;gap:5px;margin:0 0 12px}
+.layerbar .lb,.layerbar .sep{display:none}
+.layerbar .tg{flex:1 1 0;min-width:0;flex-direction:column;justify-content:center;align-items:center;gap:2px;min-height:48px;padding:5px 2px;font-size:11.5px;line-height:1.1;border-radius:14px;text-align:center;white-space:nowrap;overflow:hidden}
+.layerbar .tg i{font-size:18px;line-height:1}
+.layerbar .tg.nudge{animation:nudge .35s}
+@keyframes nudge{25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
+/* time readout in the middle of a clock must stay inside the innermost ring */
+[data-layers="2"] .hero .mid .emo,[data-layers="2"] .bigpair .mid .emo{display:none}
+[data-layers="2"] .bigpair .mid b{font-size:12.5px}
+[data-layers="2"] .hero .mid b{font-size:11px}
+[data-layers="1"] .hero .mid .emo,[data-layers="1"] .bigpair .mid .emo{font-size:16px}
 </style>
 </head>
 <body>
@@ -191,7 +203,7 @@ a{color:var(--accent)}
 <div class="dnav" id="dayNav"></div>
 </section>
 
-<p class="sub">Forecast data from <a href="https://open-meteo.com/">Open-Meteo</a>, free for non-commercial use. <span style="opacity:.6">Weather rings v26</span></p>
+<p class="sub">Forecast data from <a href="https://open-meteo.com/">Open-Meteo</a>, free for non-commercial use. <span style="opacity:.6">Weather rings v27</span></p>
 </main>
 
 <script>
@@ -444,7 +456,7 @@ function pairHtml(d){
   return `<div class="pair">${[0,12].map(b=>`<div class="ring" data-b="${b}">${clockSvg(d,b)}<div class="mid">${midDefault(b)}</div></div>`).join("")}</div>`;
 }
 function layerBar(){
-  return `<span class="lb lbtxt">Clocks</span>`+
+  return ""+
     LAYERS.map(([k,n0,ic0])=>{let n=n0,ic=ic0;if(k==="rain"&&days.length){const hs=days.some(d=>d.full.some(x=>x.mm>=MINMM&&x.snow)),hr=days.some(d=>d.full.some(x=>x.mm>=MINMM&&!x.snow));if(hs&&hr){n="Precip"}else if(hs){n="Snow";ic="ti-snowflake"}}
 return `<button type="button" class="tg${layers.includes(k)?" on":""}" data-layer="${k}" aria-pressed="${layers.includes(k)}"><i class="ti ${ic}" aria-hidden="true"></i>${n}</button>`}).join("")+
     `<span class="sep"></span><button type="button" class="tg${showBest?" on go":""}" data-best="1" aria-pressed="${showBest}"><i class="ti ti-walk" aria-hidden="true"></i>Go out</button>`;
@@ -538,10 +550,10 @@ function showTime(el,ev){
     mk.setAttribute("visibility","visible");
     mk.setAttribute("x1",cx+8*Math.cos(a));mk.setAttribute("y1",cy+8*Math.sin(a));
     mk.setAttribute("x2",cx+(EDGE+2)*Math.cos(a));mk.setAttribute("y2",cy+(EDGE+2)*Math.sin(a));
-    mid.innerHTML=`<b>${clockTime(t)}</b><i class="ti ${hourIcon(x)} emo" aria-hidden="true"></i><small>${r0(x.t)}°</small>`;
+    mid.innerHTML=layers.length>=3?midDefault(+r.dataset.b):`<b>${clockTime(t)}</b><i class="ti ${hourIcon(x)} emo" aria-hidden="true"></i><small>${r0(x.t)}°</small>`;
   });
   const sr=frac(d.sunrise),ss=frac(d.sunset),night=sr!=null&&ss!=null&&(t<sr||t>=ss);
-  el.querySelector(".note").textContent=`${r0(x.t)}°. `+hourText(x,night);
+  el.querySelector(".note").textContent=`${clockTime(t)}, ${r0(x.t)}°. `+hourText(x,night);
   el.classList.add("scrub");
 }
 function endScrub(el){
@@ -595,7 +607,7 @@ document.addEventListener("click",ev=>{
   const redraw=()=>{applyLayers();if(days.length){renderGrid();if(open!=null)renderDash()}};
   if(ev.target.closest("[data-best]")){showBest=!showBest;store.set("rr-best",showBest);redraw();return}
   const b=ev.target.closest("[data-layer]");if(!b)return;const k=b.dataset.layer;
-  if(layers.length===1&&layers[0]===k){bar.querySelector(".lbtxt").textContent="One ring always stays on";setTimeout(()=>document.querySelectorAll(".lbtxt").forEach(u=>u.textContent="Clocks"),1800);return}
+  if(layers.length===1&&layers[0]===k){b.classList.add("nudge");setTimeout(()=>b.classList.remove("nudge"),400);return}
   layers=LAYERS.map(l=>l[0]).filter(x=>x===k?!layers.includes(k):layers.includes(x));
   while(layers.length>3){const drop=layers.find(x=>x!==k);layers=layers.filter(x=>x!==drop)}
   store.set("rr-layers2",layers);redraw();
