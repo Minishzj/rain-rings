@@ -1,6 +1,6 @@
 {
- "name": "Rain rings",
- "short_name": "Rain rings",
+ "name": "Weather rings",
+ "short_name": "Weather rings",
  "start_url": "./",
  "display": "standalone",
  "background_color": "#f4f6f9",
