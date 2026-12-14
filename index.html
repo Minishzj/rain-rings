@@ -183,7 +183,7 @@ a{color:var(--accent)}
 <div class="dnav" id="dayNav"></div>
 </section>
 
-<p class="sub">Forecast data from <a href="https://open-meteo.com/">Open-Meteo</a>, free for non-commercial use. <span style="opacity:.6">Weather rings v24</span></p>
+<p class="sub">Forecast data from <a href="https://open-meteo.com/">Open-Meteo</a>, free for non-commercial use. <span style="opacity:.6">Weather rings v25</span></p>
 </main>
 
 <script>
@@ -245,7 +245,6 @@ function hourText(x,night){
     if(x.wind<5)parts.push("Hardly any wind.");
     else{const from=x.dir!=null?` from the ${compass(x.dir)}`:"",g=x.gust!=null&&x.gust>=40?`, gusts ${r0(x.gust)}`:"";parts.push(`Wind ${r0(x.wind)} km/h${from}${g}.`)}
   }
-  if(layers.includes("air"))parts.push(x.aqi!=null?`Air ${airWord(x.aqi)}.`:"No air data.");
   return parts.join(" ");
 }
 
@@ -400,7 +399,7 @@ function clockSvg(d,b){
   return `<svg viewBox="0 0 ${S} ${S}" aria-hidden="true">${TICKS}<g class="rain">${body}</g>${go}${now}
 <line class="mk" visibility="hidden" stroke="var(--ink)" stroke-width="2.5" stroke-linecap="round"/></svg>`;
 }
-const LAYERS=[["rain","Rain","ti-droplet"],["sun","Sun","ti-sun"],["wind","Wind","ti-wind"],["air","Air","ti-leaf"]];
+const LAYERS=[["rain","Rain","ti-droplet"],["sun","Sun","ti-sun"],["wind","Wind","ti-wind"]];
 let layers=(store.get("rr-layers2")||["rain","sun"]).filter(k=>LAYERS.some(l=>l[0]===k)).slice(0,3);
 if(!layers.length)layers=["rain"];
 const NIGHT="#5b6487";
