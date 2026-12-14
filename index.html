@@ -70,7 +70,7 @@ a{color:var(--accent)}
 <main>
 <section id="home">
 <h1>Weather rings</h1>
-<p class="sub">Each day has two clocks: AM is midnight to noon, PM is noon to midnight. The outer ring is rain, and the darker the blue, the more rain. Snow shows white. Switch rain, sun and wind on or off. Each one adds a ring. The green arc marks the best time to go out. Hold and slide around a clock to see any time. Tap a day for the full picture.</p>
+<p class="sub">Each day is one dial: noon at the top, 6 in the evening on the right, midnight at the bottom and 6 in the morning on the left. The lighter blue inside is daytime and the dark part is night. The outer ring is rain, and the darker the blue, the more rain. Snow shows white. Switch rain, sun and wind on or off. Each one adds a ring. The green arc marks the best time to go out. Hold and slide around the dial to see any time. Tap a day for the full picture.</p>
 <form id="search">
 <input id="q" type="search" placeholder="Where?" aria-label="Search a place" autocomplete="off">
 <button type="submit">Search</button>
@@ -207,6 +207,26 @@ a{color:var(--accent)}
 <p class="sub">Forecast data from <a href="https://open-meteo.com/">Open-Meteo</a>, free for non-commercial use. <span style="opacity:.6">Weather rings v28</span></p>
 </main>
 
+<style>
+/* v28: one 24 hour dial per day */
+.pair{display:block;margin-top:4px}
+.ring{max-width:none}
+.hero .ring{max-width:250px}
+.bigpair .ring{max-width:310px}
+.ring .mid{color:#c9d4e6}
+.ring .mid b,.ring .mid .dt{color:#fff}
+.mid .dt{font-weight:600;font-size:15px}
+#grid .card:not(.hero) .mid .dt{font-size:14px}
+.hero .mid .dt{font-size:30px}
+.bigpair .mid .dt{font-size:34px}
+.hero .mid b,.bigpair .mid b{font-size:17px}
+.hero .mid small,.bigpair .mid small{font-size:13px;color:#c9d4e6}
+[data-layers="1"] .hero .mid .dt,[data-layers="1"] .bigpair .mid .dt{font-size:22px}
+[data-layers="2"] .hero .mid .dt,[data-layers="2"] .bigpair .mid .dt{font-size:15px}
+.hero .note,.bigpair .note{margin-top:6px}
+.ring .mk2{filter:drop-shadow(0 0 1px rgba(0,0,0,.4))}
+.legend .dd{border:1px solid rgba(128,128,128,.35)}
+</style>
 <script>
 {
 const START=7,END=23,DAYS=10;
@@ -338,25 +358,26 @@ function summarise(date,di,full,D){
 
 /* clocks: two real 12 hour faces per day */
 const S=150,cx=75,cy=75,R=45,W=9,EDGE=R+W/2+2.5;
-const ang=t=>((t%12)/12)*2*Math.PI-Math.PI/2;
+const ang=t=>(((t+12)%24)/24)*2*Math.PI-Math.PI/2;
 function ticks(){
   let o="";
-  for(let h=0;h<12;h++){
-    const a=ang(h),major=h%3===0,r1=EDGE+3.5,r2=EDGE+(major?9:6);
+  for(let h=0;h<24;h+=3){
+    const a=ang(h),major=h%6===0,r1=EDGE+3.5,r2=EDGE+(major?9:6);
     o+=`<line x1="${cx+r1*Math.cos(a)}" y1="${cy+r1*Math.sin(a)}" x2="${cx+r2*Math.cos(a)}" y2="${cy+r2*Math.sin(a)}" stroke="var(--soft)" stroke-width="${major?1.3:.7}"/>`;
-    if(major){const rl=EDGE+15.5;o+=`<text x="${cx+rl*Math.cos(a)}" y="${cy+rl*Math.sin(a)+3.5}" text-anchor="middle" font-size="10" fill="var(--soft)">${h===0?12:h}</text>`;}
+    if(major){const rl=EDGE+15.5;o+=`<text x="${cx+rl*Math.cos(a)}" y="${cy+rl*Math.sin(a)+3.5}" text-anchor="middle" font-size="10" fill="var(--soft)">${h}</text>`;}
   }
   return o;
 }
 const TICKS=ticks();
 function seg(t0,t1,r,stroke,w,dashed){
-  const Cr=2*Math.PI*r,p0=((t0%12)+12)%12,a=(p0/12)*Cr,L=Math.max((t1-t0)/12*Cr,2.5);
+  if(t0<12&&t1>12)return seg(t0,12,r,stroke,w,dashed)+seg(12,t1,r,stroke,w,dashed);
+  const Cr=2*Math.PI*r,p0=(t0+12)%24,a=(p0/24)*Cr,L=Math.max((t1-t0)/24*Cr,2.5);
   let da;
   if(!dashed)da=`0 ${a} ${L} ${Cr*2}`;
   else{const p=[0,a];for(let u=0;u<L;u+=6)p.push(Math.min(3,L-u),3);p.push(0,Cr*2);da=p.join(" ");}
   return `<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="${stroke}" stroke-width="${w}" stroke-dasharray="${da}" transform="rotate(-90 ${cx} ${cy})"/>`;
 }
-function clip(s0,e0,b){const a=Math.max(s0,b),e=Math.min(e0,b+12);return e>a?[a,e]:null}
+function clip(s0,e0){const a=Math.max(s0,0),e=Math.min(e0,24);return e>a?[a,e]:null}
 let showBest=store.get("rr-best");if(showBest==null)showBest=true;
 function bestOut(d){
   if(d._best!==undefined)return d._best;
@@ -404,22 +425,29 @@ function bestOut(d){
   text+=airNote;
   return d._best={s:best.s,e:best.e,short:`Go out ${best.s} to ${best.e}`,text};
 }
-function clockSvg(d,b){
+const DAYC="#2f5a80",NIGHTC="#141b2b";
+function clockSvg(d){
   let body="";
   const act=LAYERS.map(l=>l[0]).filter(k=>layers.includes(k));
   let r=R,w=W;
   act.forEach((key,idx)=>{
     if(idx>0){r=r-w/2-3-3;w=6}
     body+=`<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="var(--soft)" stroke-opacity=".35" stroke-width=".8"/>`;
-    body+=layerSegs(d,b,key,r,w);
+    body+=layerSegs(d,key,r,w);
   });
+  const inner=r-w/2,dr=inner-1.5;
+  const sr=frac(d.sunrise),ss=frac(d.sunset);
+  let disc=`<circle cx="${cx}" cy="${cy}" r="${dr}" fill="${NIGHTC}"/>`;
+  if(sr!=null&&ss!=null&&ss>sr){
+    const a0=ang(sr),a1=ang(ss),big=(ss-sr)>12?1:0;
+    disc+=`<path d="M${cx+dr*Math.cos(a0)} ${cy+dr*Math.sin(a0)}A${dr} ${dr} 0 ${big} 1 ${cx+dr*Math.cos(a1)} ${cy+dr*Math.sin(a1)}Z" fill="${DAYC}"/>`;
+  }
   let now="";
-  const inner=r-w/2;
-  if(d.di===0){const t=new Date(),h=t.getHours()+t.getMinutes()/60;if(h>=b&&h<b+12)now=`<g class="now" style="--a:${((h%12)/12*360).toFixed(1)}deg"><line x1="${cx}" y1="${cy-inner+3}" x2="${cx}" y2="${cy-EDGE-2}" stroke="var(--ink)" stroke-width="3" stroke-linecap="round"/></g>`}
+  if(d.di===0){const t=new Date(),h=t.getHours()+t.getMinutes()/60;now=`<g class="now" style="--a:${(((h+12)%24)/24*360).toFixed(1)}deg"><line x1="${cx}" y1="${cy-dr+2}" x2="${cx}" y2="${cy-EDGE-2}" stroke="var(--ink)" stroke-width="3" stroke-linecap="round"/><line x1="${cx}" y1="${cy-dr+2}" x2="${cx}" y2="${cy-dr-2}" stroke="#fff" stroke-width="3" stroke-linecap="round"/></g>`}
   let go="";
-  if(showBest){const bw=bestOut(d);if(bw&&!bw.none){const c=clip(bw.s,bw.e,b);if(c)go=seg(c[0],c[1],EDGE,"var(--go)",3.5,false).replace("<circle ","<circle stroke-linecap=\"round\" ")}}
-  return `<svg viewBox="0 0 ${S} ${S}" aria-hidden="true">${TICKS}<g class="rain">${body}</g>${go}${now}
-<line class="mk" visibility="hidden" stroke="var(--ink)" stroke-width="2.5" stroke-linecap="round"/></svg>`;
+  if(showBest){const bw=bestOut(d);if(bw&&!bw.none){const c=clip(bw.s,bw.e);if(c)go=seg(c[0],c[1],EDGE,"var(--go)",3.5,false).replace(/<circle /g,"<circle stroke-linecap=\"round\" ")}}
+  return `<svg viewBox="0 0 ${S} ${S}" data-in="${dr.toFixed(1)}" aria-hidden="true">${TICKS}${disc}<g class="rain">${body}</g>${go}${now}
+<line class="mk2" visibility="hidden" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/><line class="mk" visibility="hidden" stroke="var(--ink)" stroke-width="2.5" stroke-linecap="round"/></svg>`;
 }
 const LAYERS=[["rain","Rain","ti-droplet"],["sun","Sun","ti-sun"],["wind","Wind","ti-wind"],["air","Air","ti-leaf"]];
 let layers=(store.get("rr-layers2")||["rain","sun"]).filter(k=>LAYERS.some(l=>l[0]===k)).slice(0,3);
@@ -429,32 +457,32 @@ const SHOWK=["temp","rain","sun","wind"];
 let show=Object.assign({temp:1,rain:1,sun:1,wind:1},store.get("rr-show")||{});
 if(!SHOWK.some(k=>show[k]))show.temp=1;
 function rainShade(mm){const t=Math.min(1,Math.sqrt(mm/4)),a=[190,220,246],z=[12,52,112];return `rgb(${a.map((v,i)=>Math.round(v+(z[i]-v)*t)).join(",")})`}
-function layerSegs(d,b,key,r,w){
+function layerSegs(d,key,r,w){
   let o="";
   if(key==="rain"){
-    d.slots.forEach(s=>{const x=s.r;if(x.mm<MINMM)return;const c=clip(s.k,s.k+1,b);if(!c)return;
+    d.slots.forEach(s=>{const x=s.r;if(x.mm<MINMM)return;const c=clip(s.k,s.k+1);if(!c)return;
       if(x.snow){o+=seg(c[0],c[1],r,"rgba(100,120,155,.6)",w+1.8,false);o+=seg(c[0],c[1],r,"#fff",w-.6,!(x.p>=LIKELY))}
       else o+=seg(c[0],c[1],r,rainShade(x.mm),w,!(x.p>=LIKELY))});
     return o;
   }
   if(key==="sun"){
     const sr=frac(d.sunrise),ss=frac(d.sunset);
-    [[b,sr],[ss,b+12]].forEach(([s0,e0])=>{if(s0==null||e0==null)return;const c=clip(Math.max(s0,b),Math.min(e0,b+12),b);if(c)o+=seg(c[0],c[1],r,NIGHT,Math.max(2,w*.4),false)});
+    [[0,sr],[ss,24]].forEach(([s0,e0])=>{if(s0==null||e0==null)return;const c=clip(s0,e0);if(c)o+=seg(c[0],c[1],r,NIGHT,Math.max(2,w*.4),false)});
     if(sr==null||ss==null)return o;
-    for(let k=b;k<b+12;k++){
+    for(let k=0;k<24;k++){
       const sl=d.slots.find(y=>y.k===k);if(!sl)continue;
       const a0=Math.max(k,sr),a1=Math.min(k+1,ss);if(a1<=a0)continue;
       o+=seg(a0,a1,r,sunShade(sl.r.sunS/((a1-a0)*3600)),w,false);
     }
     return o;
   }
-  if(key==="air"){for(let k=b;k<b+12;k++){const x=d.full.find(y=>y.h===k);if(!x||x.aqi==null)continue;o+=seg(k,k+1,r,airCol(x.aqi),w,false)}return o}
-  for(let k=b;k<b+12;k++){const x=d.full.find(y=>y.h===k);if(!x||x.wind<5)continue;o+=seg(k,k+1,r,windCol(x.wind),w,false)}
+  if(key==="air"){for(let k=0;k<24;k++){const x=d.full.find(y=>y.h===k);if(!x||x.aqi==null)continue;o+=seg(k,k+1,r,airCol(x.aqi),w,false)}return o}
+  for(let k=0;k<24;k++){const x=d.full.find(y=>y.h===k);if(!x||x.wind<5)continue;o+=seg(k,k+1,r,windCol(x.wind),w,false)}
   return o;
 }
-const midDefault=b=>b===0?"AM":"PM";
+const midDefault=d=>{let t=d.tmax;if(d.di===0){const h=new Date().getHours(),x=d.full.find(y=>y.h===h);if(x&&x.t!=null)t=x.t}return `<span class="dt">${r0(t)}\u00b0</span>`};
 function pairHtml(d){
-  return `<div class="pair">${[0,12].map(b=>`<div class="ring" data-b="${b}">${clockSvg(d,b)}<div class="mid">${midDefault(b)}</div></div>`).join("")}</div>`;
+  return `<div class="pair"><div class="ring" data-b="0">${clockSvg(d)}<div class="mid">${midDefault(d)}</div></div></div>`;
 }
 function layerBar(){
   return ""+
@@ -464,6 +492,7 @@ return `<button type="button" class="tg${layers.includes(k)?" on":""}" data-laye
 }
 function legendHtml(){
   let o="";
+  o+='<span><i class="dd" style="background:'+DAYC+'"></i>day</span><span><i class="dd" style="background:'+NIGHTC+'"></i>night</span>';
   if(layers.includes("rain"))o+='<span><i style="width:44px;background:linear-gradient(to right,rgb(190,220,246),rgb(12,52,112))"></i>light to heavy rain</span><span><i style="background:repeating-linear-gradient(to right,rgb(120,160,210) 0 3px,transparent 3px 6px)"></i>unlikely rain</span>';
   if(layers.includes("rain")&&days.some(d=>d.full.some(x=>x.snow&&x.mm>=MINMM)))o+='<span><i style="background:#fff;border:1px solid rgba(100,120,155,.8)"></i>snow</span>';
   if(layers.includes("sun"))o+='<span><i style="width:44px;background:linear-gradient(to right,rgb(168,156,138),rgb(247,221,146),rgb(242,178,40))"></i>gloomy to full sun</span><span><i style="background:'+NIGHT+';height:4px"></i>night</span>';
@@ -534,7 +563,7 @@ function timeAt(ring,ev){
   const r=ring.getBoundingClientRect(),k=S/r.width;
   const dx=(ev.clientX-(r.left+r.width/2))*k,dy=(ev.clientY-(r.top+r.height/2))*k;
   let a=Math.atan2(dx,-dy);if(a<0)a+=2*Math.PI;
-  return Math.min(11.99,a/(2*Math.PI)*12)+(+ring.dataset.b);
+  return Math.min(23.99,(12+a/(2*Math.PI)*24)%24);
 }
 function showTime(el,ev){
   const d=days[+el.dataset.i];
@@ -545,13 +574,15 @@ function showTime(el,ev){
   if(!slot||!near)return;
   const x={...near,mm:slot.r.mm,p:slot.r.p,sunS:slot.r.sunS};
   el.querySelectorAll(".ring").forEach(r=>{
-    const mk=r.querySelector(".mk"),mid=r.querySelector(".mid");
-    if(r!==ring){mk.setAttribute("visibility","hidden");mid.innerHTML=midDefault(+r.dataset.b);return}
-    const a=ang(t);
-    mk.setAttribute("visibility","visible");
-    mk.setAttribute("x1",cx+8*Math.cos(a));mk.setAttribute("y1",cy+8*Math.sin(a));
-    mk.setAttribute("x2",cx+(EDGE+2)*Math.cos(a));mk.setAttribute("y2",cy+(EDGE+2)*Math.sin(a));
-    mid.innerHTML=layers.length>=3?midDefault(+r.dataset.b):`<b>${clockTime(t)}</b><i class="ti ${hourIcon(x)} emo" aria-hidden="true"></i><small>${r0(x.t)}°</small>`;
+    const mk=r.querySelector(".mk"),mk2=r.querySelector(".mk2"),mid=r.querySelector(".mid"),dr=parseFloat(r.querySelector("svg").dataset.in)||30;
+    if(r!==ring){mk.setAttribute("visibility","hidden");mk2.setAttribute("visibility","hidden");mid.innerHTML=midDefault(d);return}
+    const a=ang(t),c=Math.cos(a),sn=Math.sin(a);
+    mk.setAttribute("visibility","visible");mk2.setAttribute("visibility","visible");
+    mk.setAttribute("x1",cx+dr*c);mk.setAttribute("y1",cy+dr*sn);
+    mk.setAttribute("x2",cx+(EDGE+2)*c);mk.setAttribute("y2",cy+(EDGE+2)*sn);
+    mk2.setAttribute("x1",cx+8*c);mk2.setAttribute("y1",cy+8*sn);
+    mk2.setAttribute("x2",cx+dr*c);mk2.setAttribute("y2",cy+dr*sn);
+    mid.innerHTML=layers.length>=3?midDefault(d):`<b>${clockTime(t)}</b><i class="ti ${hourIcon(x)} emo" aria-hidden="true"></i><small>${r0(x.t)}°</small>`;
   });
   const sr=frac(d.sunrise),ss=frac(d.sunset),night=sr!=null&&ss!=null&&(t<sr||t>=ss);
   el.querySelector(".note").textContent=`${clockTime(t)}, ${r0(x.t)}°. `+hourText(x,night);
@@ -560,7 +591,7 @@ function showTime(el,ev){
 function endScrub(el){
   if(!el||!el.isConnected)return;
   const d=days[+el.dataset.i];
-  el.querySelectorAll(".ring").forEach(r=>{r.querySelector(".mk").setAttribute("visibility","hidden");r.querySelector(".mid").innerHTML=midDefault(+r.dataset.b)});
+  el.querySelectorAll(".ring").forEach(r=>{r.querySelector(".mk").setAttribute("visibility","hidden");r.querySelector(".mk2").setAttribute("visibility","hidden");r.querySelector(".mid").innerHTML=midDefault(d)});
   el.querySelector(".note").innerHTML=noteHtml(d);
   el.classList.remove("scrub");
 }
@@ -695,7 +726,7 @@ function renderDash(){
   $("dashBody").innerHTML=`<div class="dhead"><i class="ti ${d.emo} big" aria-hidden="true"></i><div><h2>${esc(d.long)}</h2><p>${esc(place.name)}</p></div></div>
 <div class="vibe dvibe mood m-${d.mood}"><b>${esc(v.head)}</b>${esc(v.body)}${v.caveat?` <span class="cav">${esc(v.caveat)}</span>`:""}</div>
 <div class="layerbar">${layerBar()}</div>
-<div class="bigpair card clk mood m-${d.mood}" data-i="${open}" aria-label="Clocks for ${esc(d.long)}">${pairHtml(d)}<div class="note">${noteHtml(d)}</div>${goHtml(d,true)}</div>
+<div class="bigpair card clk mood m-${d.mood}" data-i="${open}" aria-label="Dial for ${esc(d.long)}">${pairHtml(d)}<div class="note">${noteHtml(d)}</div>${goHtml(d,true)}</div>
 <div class="tiles">${tiles.map(t=>`<button type="button" class="tile${t[0]==="ti-sun"?" suntile":""}${show[t[3]]?" on":""}" data-t="${t[3]}" aria-pressed="${!!show[t[3]]}"><i class="ti ${t[0]} ic" aria-hidden="true"></i><div><b>${esc(t[1])}</b><span>${esc(t[2])}</span></div></button>`).join("")}</div>
 <p class="tilehint">Tap a card to show or hide its line in the chart below.</p>
 <div class="panel"><h3>Through the day</h3><div class="icrow" id="icrow"></div><svg id="chart" role="img" aria-label="Through the day. Drag to see each hour."></svg>

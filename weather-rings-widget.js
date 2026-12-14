@@ -1,7 +1,8 @@
 // Weather rings widget for Scriptable (free iPhone app)
 // Medium widget: the place, today's date, today as two clocks (AM and PM) with rain and sun,
 // a rain summary and the best time to go out.
-// Medium widget: today. Large widget: today plus the next three days underneath.
+// One 24 hour dial per day: noon on top, 18 on the right, midnight at the bottom, 6 on the left.
+// The lighter blue part inside is daytime. Medium widget: today plus the next three days on the right. Large widget: a bigger dial with the next three days underneath.
 // The web app has an "Add to widget" button that sends a place here.
 // Open the script in Scriptable to add places, pick the default one, or use your location.
 // For a different place in each widget, set that widget's parameter to a saved place name (Almere)
@@ -263,20 +264,21 @@ function rainLine(d, nowH) {
   return { text: w + a + " to " + b, wet: true };
 }
 
-// drawing helpers. All sizes are in a 700 x 330 space and scaled by S.
-// Angle 0 is 12 o'clock, clockwise, t in hours on a 12 hour face.
+// Drawing helpers. All sizes are in a 700 wide space and scaled by S.
+// One 24 hour dial: noon at the top, 18 on the right, midnight at the bottom, 6 on the left.
+const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"], MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const DAYC = "#2f5a80", NIGHTC = "#141b2b";
 function pt(cx, cy, r, t) {
-  const a = (t / 12) * 2 * Math.PI - Math.PI / 2;
+  const a = ((((t + 12) % 24) / 24) * 2 * Math.PI) - Math.PI / 2;
   return new Point((cx + r * Math.cos(a)) * S, (cy + r * Math.sin(a)) * S);
 }
-// Ring segments are filled shapes (not thick strokes), so edges stay crisp and exact.
-// Each piece runs a hair past its end so neighbours leave no seam.
+// Ring segments are filled shapes, so edges stay crisp. Each piece runs a hair past its end so neighbours leave no seam.
 function arc(ctx, cx, cy, r, t0, t1, hex, width, alpha, noOverlap) {
   if (t1 <= t0) return;
-  const full = t1 - t0 >= 11.99;
-  const e1 = full || noOverlap ? t1 : t1 + 0.02;
+  const full = t1 - t0 >= 23.99;
+  const e1 = full || noOverlap ? t1 : t1 + 0.04;
   const r0 = r - width / 2, r1 = r + width / 2;
-  const steps = Math.max(3, Math.ceil((e1 - t0) * 24));
+  const steps = Math.max(3, Math.ceil((e1 - t0) * 12));
   const path = new Path();
   for (let i = 0; i <= steps; i++) {
     const p = pt(cx, cy, r1, t0 + (e1 - t0) * i / steps);
@@ -288,75 +290,83 @@ function arc(ctx, cx, cy, r, t0, t1, hex, width, alpha, noOverlap) {
   ctx.setFillColor(new Color(hex, alpha == null ? 1 : alpha));
   ctx.fillPath();
 }
+function disc(ctx, cx, cy, r, d) {
+  ctx.setFillColor(new Color(NIGHTC));
+  ctx.fillEllipse(new Rect((cx - r) * S, (cy - r) * S, 2 * r * S, 2 * r * S));
+  if (d.ss > d.sr) {
+    // daytime is the part above the line from sunrise to sunset
+    const path = new Path();
+    const steps = Math.max(8, Math.ceil((d.ss - d.sr) * 4));
+    for (let i = 0; i <= steps; i++) {
+      const p = pt(cx, cy, r, d.sr + (d.ss - d.sr) * i / steps);
+      if (i === 0) path.move(p); else path.addLine(p);
+    }
+    path.closeSubpath();
+    ctx.addPath(path);
+    ctx.setFillColor(new Color(DAYC));
+    ctx.fillPath();
+  }
+}
 function text(ctx, s, x, y, w, h, size, hex, bold, align) {
   ctx.setFont(bold ? Font.semiboldSystemFont(size * S) : Font.systemFont(size * S));
   ctx.setTextColor(new Color(hex));
   if (align === "c" && ctx.setTextAlignedCenter) ctx.setTextAlignedCenter();
+  else if (align === "r" && ctx.setTextAlignedRight) ctx.setTextAlignedRight();
   else if (ctx.setTextAlignedLeft) ctx.setTextAlignedLeft();
   ctx.drawTextInRect(s, new Rect(x * S, y * S, w * S, h * S));
 }
 
-function face(ctx, d, base, cx, cy, R, label, win, nowH) {
-  const k = R / 80, W = R * 0.17, gap = W * 0.8;
-  const rr = R - W / 2, sr = rr - W - gap;
+// R is the outer edge of the rain ring. mini = small dial with the rain ring only.
+function dial(ctx, d, cx, cy, R, win, nowH, centerText, mini) {
+  const k = R / 100;
+  const W = mini ? Math.max(3, R * 0.17) : R * 0.1, gap = mini ? 2 : W * 0.55;
+  const rr = R - W / 2;
+  const sr = mini ? null : rr - W - gap;
+  const dr = (mini ? rr - W / 2 : sr - W / 2) - (mini ? 1.5 : W * 0.5);
+  disc(ctx, cx, cy, dr, d);
   // faint tracks
-  arc(ctx, cx, cy, rr, 0, 11.99, "#2a3350", W, 1);
-  arc(ctx, cx, cy, sr, 0, 11.99, "#2a3350", W, 1);
-  // rain ring
+  arc(ctx, cx, cy, rr, 0, 24, "#2a3350", W, 1);
+  if (!mini) arc(ctx, cx, cy, sr, 0, 24, "#2a3350", W, 1);
+  // rain ring, only rain that is likely
   d.slots.forEach(s => {
-    if (s.k < base || s.k >= base + 12 || s.r.mm < MINMM) return;
-    if (!(s.r.p >= LIKELY)) return; // unlikely rain stays out, so ring and text agree
-    const col = s.r.snow ? "#ffffff" : rainShade(s.r.mm);
-    arc(ctx, cx, cy, rr, s.k - base, s.k - base + 1, col, W, 1);
+    if (s.r.mm < MINMM || !(s.r.p >= LIKELY)) return;
+    arc(ctx, cx, cy, rr, s.k, s.k + 1, s.r.snow ? "#ffffff" : rainShade(s.r.mm), W, 1);
   });
-  // sun ring: night shade, then daylight shades
-  [[base, d.sr], [d.ss, base + 12]].forEach(p => {
-    const a = Math.max(p[0], base), b = Math.min(p[1], base + 12);
-    if (b > a) arc(ctx, cx, cy, sr, a - base, b - base, "#3d4f8f", W, 1);
-  });
-  for (let k = base; k < base + 12; k++) {
-    const s = d.slots.find(o => o.k === k); if (!s) continue;
-    const a0 = Math.max(k, d.sr), a1 = Math.min(k + 1, d.ss);
-    if (a1 <= a0) continue;
-    arc(ctx, cx, cy, sr, a0 - base, a1 - base, sunShade(s.r.sun / ((a1 - a0) * 3600)), W, 1);
+  // sun ring: daylight shades by how sunny each hour is
+  if (!mini) {
+    for (let h = 0; h < 24; h++) {
+      const s = d.slots.find(o => o.k === h); if (!s) continue;
+      const a0 = Math.max(h, d.sr), a1 = Math.min(h + 1, d.ss);
+      if (a1 <= a0) continue;
+      arc(ctx, cx, cy, sr, a0, a1, sunShade(s.r.sun / ((a1 - a0) * 3600)), W, 1);
+    }
   }
-  // best time arc, outside the rain ring
+  // best time arc outside the rain ring
   if (win && win.s != null) {
-    const a = Math.max(win.s, base), b = Math.min(win.e, base + 12);
-    if (b > a) arc(ctx, cx, cy, rr + W / 2 + 5 * k, a - base, b - base, "#3ddc97", Math.max(3, 5 * k), 1, true);
+    const bw = Math.max(3, 5 * k);
+    arc(ctx, cx, cy, R + 3 * k + bw / 2, win.s, win.e, "#3ddc97", bw, 1, true);
   }
   // now hand
-  if (nowH != null && nowH >= base && nowH < base + 12) {
-    const t = nowH - base;
-    const p0 = pt(cx, cy, sr - W / 2 - 2, t), p1 = pt(cx, cy, rr + W / 2 + 2, t);
+  if (nowH != null) {
+    const p0 = pt(cx, cy, dr * (mini ? 0.2 : 0.55), nowH), p1 = pt(cx, cy, R + 3 * k, nowH);
     const hand = new Path(); hand.move(p0); hand.addLine(p1);
-    ctx.addPath(hand); ctx.setStrokeColor(Color.white()); ctx.setLineWidth(Math.max(2, 3.5 * k) * S); ctx.strokePath();
+    ctx.addPath(hand); ctx.setStrokeColor(Color.white()); ctx.setLineWidth(Math.max(2, 3 * k) * S); ctx.strokePath();
   }
-  const ls = Math.max(10, 17 * k);
-  if (label) text(ctx, label, cx - 30, cy - ls * 0.7, 60, 24, ls, "#9aa4b4", true, "c");
+  if (!mini) {
+    // hour marks inside the disc: 12 top, 18 right, 0 bottom, 6 left
+    const ls = Math.max(10, R * 0.085), lr = dr - ls * 1.1;
+    [[12, "12"], [18, "18"], [0, "0"], [6, "6"]].forEach(m => {
+      const p = pt(cx, cy, lr, m[0]);
+      text(ctx, m[1], p.x / S - 20, p.y / S - ls * 0.62, 40, ls * 1.3, ls, "#8fa0bd", false, "c");
+    });
+    if (centerText) text(ctx, centerText, cx - 70, cy - R * 0.28, 140, R * 0.5, R * 0.42, "#ffffff", true, "c");
+  }
 }
 
-const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"], MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-
-function dayCard(ctx, data, aq, di, x0, y0) {
-  const d = build(data, aq, di), best = bestOut(d, 0), rain = rainLine(d, 0);
-  const date = new Date(); date.setDate(date.getDate() + di);
-  text(ctx, DAYS[date.getDay()] + " " + date.getDate(), x0, y0, 200, 32, 24, "#ffffff", true);
-  text(ctx, Math.round(d.tmax) + "\u00b0 / " + Math.round(d.tmin) + "\u00b0", x0, y0 + 34, 200, 24, 17, "#8b95a8", false);
-  const cy = y0 + 125, R = 44;
-  face(ctx, d, 0, x0 + 50, cy, R, "AM", best, null);
-  face(ctx, d, 12, x0 + 152, cy, R, "PM", best, null);
-  text(ctx, best.time ? "Go out " + best.time : "Stay in", x0, y0 + 205, 205, 28, 19, best.time ? "#3ddc97" : "#8b95a8", true);
-  text(ctx, rain.text, x0, y0 + 245, 205, 24, 16, rain.wet ? "#7fb6f2" : "#8b95a8", false);
-}
-
-function dayMini(ctx, data, aq, di, x0, y0) {
+function dayInfo(data, aq, di) {
   const d = build(data, aq, di), best = bestOut(d, 0);
   const date = new Date(); date.setDate(date.getDate() + di);
-  text(ctx, DAYS[date.getDay()] + " " + date.getDate(), x0, y0, 120, 22, 16, "#ffffff", true);
-  face(ctx, d, 0, x0 + 24, y0 + 48, 20, "", best, null);
-  face(ctx, d, 12, x0 + 72, y0 + 48, 20, "", best, null);
-  text(ctx, Math.round(d.tmax) + "\u00b0 / " + Math.round(d.tmin) + "\u00b0", x0, y0 + 76, 120, 20, 14, "#8b95a8", false);
+  return { d, best, name: DAYS[date.getDay()] + " " + date.getDate(), hl: Math.round(d.tmax) + "\u00b0 / " + Math.round(d.tmin) + "\u00b0" };
 }
 
 async function createWidget(family) {
@@ -379,35 +389,45 @@ async function createWidget(family) {
   const dateText = DAYS[now.getDay()] + " " + now.getDate() + " " + MON[now.getMonth()];
   let curT = d.tmax;
   const x = d.hrs.find(o => o.h === now.getHours()); if (x && x.t != null) curT = x.t;
+  const hl = Math.round(d.tmax) + "\u00b0 / " + Math.round(d.tmin) + "\u00b0";
+  const goText = best.time ? "Go out " + best.time : (best.over ? "Daylight is over" : best.none || "Not today");
+  const days = [1, 2, 3].map(i => dayInfo(data, aq, i));
 
   const ctx = new DrawContext();
   ctx.size = new Size(700 * S, HH * S); ctx.opaque = false; ctx.respectScreenScale = false;
   ctx.setFillColor(new Color("#0f1420")); ctx.fillRect(new Rect(0, 0, 700 * S, HH * S));
+  const T = Math.round(curT) + "\u00b0";
 
-  // left column
-  text(ctx, PLACE.name, 26, 22, 250, 40, 30, "#ffffff", true);
-  text(ctx, dateText, 26, 66, 250, 26, 18, "#8b95a8", false);
-  text(ctx, Math.round(curT) + "\u00b0", 26, 86, 250, 70, 58, "#ffffff", true);
-  text(ctx, Math.round(d.tmax) + "\u00b0 / " + Math.round(d.tmin) + "\u00b0", 26, 158, 250, 28, 20, "#8b95a8", false);
-  text(ctx, rain.text, 26, 192, 250, 28, 21, rain.wet ? "#7fb6f2" : "#8b95a8", false);
-  text(ctx, "Go out", 26, 238, 250, 24, 17, "#8b95a8", false);
-  if (best.time) text(ctx, best.time, 26, 258, 250, 40, 32, "#3ddc97", true);
-  else text(ctx, best.over ? "Daylight is over" : best.none || "Not today", 26, 262, 250, 36, 24, "#3ddc97", true);
-
-  // faces
-  if (large) {
-    face(ctx, d, 0, 382, 165, 80, "AM", best, nowH);
-    face(ctx, d, 12, 580, 165, 80, "PM", best, nowH);
+  if (!large) {
+    // left column
+    text(ctx, PLACE.name, 26, 22, 262, 40, 30, "#ffffff", true);
+    text(ctx, dateText, 26, 64, 250, 26, 18, "#8b95a8", false);
+    text(ctx, hl, 26, 112, 250, 32, 26, "#c9d2e2", false);
+    text(ctx, rain.text, 26, 152, 260, 28, 21, rain.wet ? "#7fb6f2" : "#8b95a8", false);
+    text(ctx, "Go out", 26, 232, 250, 24, 17, "#8b95a8", false);
+    text(ctx, best.time ? best.time : (best.over ? "Daylight is over" : best.none || "Not today"), 26, best.time ? 252 : 256, 262, 44, best.time ? 34 : 24, "#3ddc97", true);
+    // big dial, vertically centred, with the next days lined up on the same centre line
+    dial(ctx, d, 428, 165, 118, best, nowH, T, false);
+    days.forEach((o, i) => {
+      const cy = 62 + i * 103;
+      text(ctx, o.name, 578, cy - 26, 80, 22, 17, "#ffffff", true);
+      text(ctx, o.hl, 578, cy - 2, 80, 20, 14, "#8b95a8", false);
+      dial(ctx, o.d, 656, cy, 21, o.best, null, null, true);
+    });
   } else {
-    face(ctx, d, 0, 392, 100, 62, "AM", best, nowH);
-    face(ctx, d, 12, 572, 100, 62, "PM", best, nowH);
-    for (let i = 1; i <= 3; i++) dayMini(ctx, data, aq, i, 292 + (i - 1) * 128, 212);
-  }
-
-  // next three days
-  if (large) {
-    ctx.setFillColor(new Color("#222b42")); ctx.fillRect(new Rect(26 * S, 350 * S, 648 * S, 2 * S));
-    for (let i = 1; i <= 3; i++) dayCard(ctx, data, aq, i, 26 + (i - 1) * 224, 395);
+    text(ctx, PLACE.name, 26, 22, 440, 40, 30, "#ffffff", true);
+    text(ctx, dateText, 26, 64, 300, 26, 18, "#8b95a8", false);
+    text(ctx, hl, 374, 24, 300, 34, 26, "#c9d2e2", false, "r");
+    dial(ctx, d, 350, 268, 150, best, nowH, T, false);
+    text(ctx, rain.text, 50, 442, 600, 30, 22, rain.wet ? "#7fb6f2" : "#8b95a8", false, "c");
+    text(ctx, goText, 50, 478, 600, 44, 32, "#3ddc97", true, "c");
+    ctx.setFillColor(new Color("#222b42")); ctx.fillRect(new Rect(26 * S, 540 * S, 648 * S, 2 * S));
+    days.forEach((o, i) => {
+      const mx = 116 + i * 234;
+      text(ctx, o.name, mx - 100, 556, 200, 30, 24, "#ffffff", true, "c");
+      dial(ctx, o.d, mx, 640, 50, o.best, null, null, true);
+      text(ctx, o.hl, mx - 100, 700, 200, 26, 18, "#8b95a8", false, "c");
+    });
   }
   w.backgroundImage = ctx.getImage();
   return w;
