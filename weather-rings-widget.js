@@ -2,6 +2,7 @@
 // Medium widget: the place, today's date, today as two clocks (AM and PM) with rain and sun,
 // a rain summary and the best time to go out.
 // Medium widget: today. Large widget: today plus the next three days underneath.
+// The web app has an "Add to widget" button that sends a place here.
 // Open the script in Scriptable to add places, pick the default one, or use your location.
 // For a different place in each widget, set that widget's parameter to a saved place name (Almere)
 // or any place name, or name,lat,lon (Almere,52.37,5.21).
@@ -304,9 +305,9 @@ function face(ctx, d, base, cx, cy, R, label, win, nowH) {
   // rain ring
   d.slots.forEach(s => {
     if (s.k < base || s.k >= base + 12 || s.r.mm < MINMM) return;
-    const dashed = !(s.r.p >= LIKELY);
+    if (!(s.r.p >= LIKELY)) return; // unlikely rain stays out, so ring and text agree
     const col = s.r.snow ? "#ffffff" : rainShade(s.r.mm);
-    arc(ctx, cx, cy, rr, s.k - base, s.k - base + 1, col, W, dashed ? 0.5 : 1);
+    arc(ctx, cx, cy, rr, s.k - base, s.k - base + 1, col, W, 1);
   });
   // sun ring: night shade, then daylight shades
   [[base, d.sr], [d.ss, base + 12]].forEach(p => {
@@ -332,7 +333,7 @@ function face(ctx, d, base, cx, cy, R, label, win, nowH) {
     ctx.addPath(hand); ctx.setStrokeColor(Color.white()); ctx.setLineWidth(Math.max(2, 3.5 * k) * S); ctx.strokePath();
   }
   const ls = Math.max(10, 17 * k);
-  text(ctx, label, cx - 30, cy - ls * 0.7, 60, 24, ls, "#9aa4b4", true, "c");
+  if (label) text(ctx, label, cx - 30, cy - ls * 0.7, 60, 24, ls, "#9aa4b4", true, "c");
 }
 
 const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"], MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
@@ -347,6 +348,15 @@ function dayCard(ctx, data, aq, di, x0, y0) {
   face(ctx, d, 12, x0 + 152, cy, R, "PM", best, null);
   text(ctx, best.time ? "Go out " + best.time : "Stay in", x0, y0 + 205, 205, 28, 19, best.time ? "#3ddc97" : "#8b95a8", true);
   text(ctx, rain.text, x0, y0 + 245, 205, 24, 16, rain.wet ? "#7fb6f2" : "#8b95a8", false);
+}
+
+function dayMini(ctx, data, aq, di, x0, y0) {
+  const d = build(data, aq, di), best = bestOut(d, 0);
+  const date = new Date(); date.setDate(date.getDate() + di);
+  text(ctx, DAYS[date.getDay()] + " " + date.getDate(), x0, y0, 120, 22, 16, "#ffffff", true);
+  face(ctx, d, 0, x0 + 24, y0 + 48, 20, "", best, null);
+  face(ctx, d, 12, x0 + 72, y0 + 48, 20, "", best, null);
+  text(ctx, Math.round(d.tmax) + "\u00b0 / " + Math.round(d.tmin) + "\u00b0", x0, y0 + 76, 120, 20, 14, "#8b95a8", false);
 }
 
 async function createWidget(family) {
@@ -385,8 +395,14 @@ async function createWidget(family) {
   else text(ctx, best.over ? "Daylight is over" : best.none || "Not today", 26, 262, 250, 36, 24, "#3ddc97", true);
 
   // faces
-  face(ctx, d, 0, 382, 165, 80, "AM", best, nowH);
-  face(ctx, d, 12, 580, 165, 80, "PM", best, nowH);
+  if (large) {
+    face(ctx, d, 0, 382, 165, 80, "AM", best, nowH);
+    face(ctx, d, 12, 580, 165, 80, "PM", best, nowH);
+  } else {
+    face(ctx, d, 0, 392, 100, 62, "AM", best, nowH);
+    face(ctx, d, 12, 572, 100, 62, "PM", best, nowH);
+    for (let i = 1; i <= 3; i++) dayMini(ctx, data, aq, i, 292 + (i - 1) * 128, 212);
+  }
 
   // next three days
   if (large) {
@@ -397,7 +413,18 @@ async function createWidget(family) {
   return w;
 }
 
-let go = config.runsInWidget ? (config.widgetFamily || "medium") : await chooser();
+const qp = args.queryParameters || {};
+let go;
+if (config.runsInWidget) go = config.widgetFamily || "medium";
+else if (qp.lat && qp.lon && !isNaN(parseFloat(qp.lat)) && !isNaN(parseFloat(qp.lon))) {
+  // sent from the web app: save the place and make it the default
+  const p = { name: qp.name || "My place", lat: parseFloat(qp.lat), lon: parseFloat(qp.lon) };
+  const list = loadPlaces().filter(x => x.name.toLowerCase() !== p.name.toLowerCase());
+  list.push(p); savePlaces(list);
+  saveSetting({ mode: "fixed", place: p });
+  const n = new Alert(); n.title = "Saved"; n.message = p.name + " is now your place."; n.addAction("OK"); await n.presentAlert();
+  go = "medium";
+} else go = await chooser();
 if (go === "medium" || go === "large" || go === "small" || go === "extraLarge") {
   const widget = await createWidget(go);
   if (config.runsInWidget) Script.setWidget(widget);

@@ -75,6 +75,7 @@ a{color:var(--accent)}
 <input id="q" type="search" placeholder="Where?" aria-label="Search a place" autocomplete="off">
 <button type="submit">Search</button>
 <button type="button" id="here">Use my location</button>
+<button type="button" id="towidget">Add to widget</button>
 </form>
 <div id="results" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px"></div>
 <div id="status" style="font-size:14px;color:var(--soft);min-height:20px;margin-bottom:10px">Loading forecast…</div>
@@ -203,7 +204,7 @@ a{color:var(--accent)}
 <div class="dnav" id="dayNav"></div>
 </section>
 
-<p class="sub">Forecast data from <a href="https://open-meteo.com/">Open-Meteo</a>, free for non-commercial use. <span style="opacity:.6">Weather rings v27</span></p>
+<p class="sub">Forecast data from <a href="https://open-meteo.com/">Open-Meteo</a>, free for non-commercial use. <span style="opacity:.6">Weather rings v28</span></p>
 </main>
 
 <script>
@@ -835,6 +836,11 @@ $("here").addEventListener("click",()=>{
     place={name:"Your location",country:"",lat:+pos.coords.latitude.toFixed(3),lon:+pos.coords.longitude.toFixed(3)};
     store.set("rr-place",place);load();
   },()=>{$("status").textContent="Couldn't get your location. Search for a place instead."});
+});
+
+$("towidget").addEventListener("click",()=>{
+  const nm=place.name==="Your location"?"My location":place.name;
+  location.href="scriptable:///run/Weather%20rings?name="+encodeURIComponent(nm)+"&lat="+place.lat+"&lon="+place.lon;
 });
 
 load();
