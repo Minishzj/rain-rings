@@ -574,7 +574,7 @@ ${ringHtml(d)}<div class="note">${noteHtml(d)}</div><div class="hint">Hold and s
   $("hours").innerHTML=list.map((x,j)=>{const r=x.next,wet=r.mm>=MINMM;return `<div class="hr"><span>${j===0?"Now":x.h}</span><img src="${icon(hourKey(x,r))}" alt=""><b>${r0(x.t)}°</b><small>${wet&&r.p>=20?r0(r.p)+"%":""}</small></div>`}).join("");
   $("rows").innerHTML=days.slice(1).map(d=>{const b=showBest?bestOut(d):null;
     return `<div class="row" data-i="${d.di}" role="link" tabindex="0" aria-label="${esc(d.long)}: ${esc(d.note)}">
-<div class="d"><b>${esc(d.label==="Tomorrow"?"Tmrw":d.wd)}</b><span>${d.dnum}</span></div>
+<div class="d"><b>${esc(d.wd)}</b><span>${d.dnum}</span></div>
 <div class="t"><div>${esc(d.note)}</div>${b?`<div class="g${b.none?" none":""}">${b.none?"":'<span class="walk"></span>'}${esc(b.none?b.short:b.short)}</div>`:""}</div>
 <div class="hl"><b>${r0(d.tmax)}°</b> <span>${r0(d.tmin)}°</span></div>${miniSvg(d)}</div>`}).join("");
 }
