@@ -462,9 +462,18 @@ function bestOut(d){
   if(d._best!==undefined)return d._best;
   const s=scoreHours(d);if(!s)return d._best=null;
   const {sc,airBlocked,ss}=s;
+  /* every stretch of consecutive good hours counts, so the arc matches the "good hours" count */
+  const runs=[];
+  sc.forEach(o=>{if(!o||o.v<.5)return;const r=runs[runs.length-1];if(r&&r.e===o.k){r.e=o.k+1;r.items.push(o);r.sum+=o.v}else runs.push({s:o.k,e:o.k+1,items:[o],sum:o.v})});
   let best=null;
-  for(let i=0;i<sc.length;i++){if(!sc[i])continue;let sum=0;
-    for(let L=1;L<=3&&i+L-1<sc.length&&sc[i+L-1];L++){sum+=sc[i+L-1].v;const val=sum/L+L*.8;if(!best||val>best.val)best={s:sc[i].k,e:sc[i].k+L,val,items:sc.slice(i,i+L)}}}
+  if(runs.length){
+    const top=runs.slice().sort((a,b)=>b.sum-a.sum).slice(0,2).sort((a,b)=>a.s-b.s);
+    best={s:top[0].s,e:top[0].e,runs:top,items:top.flatMap(r=>r.items)};
+  }else{
+    for(let i=0;i<sc.length;i++){if(!sc[i])continue;let sum=0;
+      for(let L=1;L<=3&&i+L-1<sc.length&&sc[i+L-1];L++){sum+=sc[i+L-1].v;const val=sum/L+L*.8;if(!best||val>best.val)best={s:sc[i].k,e:sc[i].k+L,val,items:sc.slice(i,i+L)}}}
+    if(best)best.runs=[{s:best.s,e:best.e}];
+  }
   if(!best){const n=noGood(d,s);return d._best={none:true,short:n.head,text:n.chip}}
   const it=best.items,feels=Math.min(...it.map(o=>o.x.feels)),wind=Math.max(...it.map(o=>o.x.wind)),maybe=it.some(o=>o.r.mm>=MINMM);
   const tips=[];
@@ -474,7 +483,7 @@ function bestOut(d){
   const aqMax=Math.max(...it.map(o=>o.x.aqi==null?0:o.x.aqi));
   let text=tips.length?tips[0][0].toUpperCase()+tips.join(", and ").slice(1)+".":"";
   if(aqMax>=60)text+=" Air quality is poor.";else if(aqMax>=40)text+=" Air quality is moderate.";
-  return d._best={s:best.s,e:best.e,short:`${best.s} to ${best.e}`,text:text.trim()};
+  return d._best={s:best.s,e:best.e,runs:best.runs.map(r=>({s:r.s,e:r.e})),short:best.runs.map(r=>`${r.s} to ${r.e}`).join(" and "),text:text.trim()};
 }
 
 const LAYERS=[["rain","Rain","ti-droplet"],["sun","Sun","ti-sun"],["wind","Wind","ti-wind"],["air","Air","ti-leaf"]];
@@ -524,14 +533,14 @@ function clockSvg(d){
   const dr=r-w/2-1.5;
   let now="";
   if(d.di===0){const t=pnow(),h=t.getHours()+t.getMinutes()/60;now=`<g class="now" style="--a:${(((h+12)%24)/24*360).toFixed(1)}deg"><line x1="${cx}" y1="${cy-dr+2}" x2="${cx}" y2="${cy-EDGE-2}" stroke="var(--ink)" stroke-width="3" stroke-linecap="round"/><line x1="${cx}" y1="${cy-dr+2}" x2="${cx}" y2="${cy-dr-2}" stroke="#fff" stroke-width="3" stroke-linecap="round"/></g>`}
-  let go="";if(showBest){const bw=bestOut(d);if(bw&&!bw.none){const c=clip(bw.s,bw.e);if(c)go=seg(c[0],c[1],EDGE,"var(--go)",3.5,false).replace(/<circle /g,"<circle stroke-linecap=\"round\" ")}}
+  let go="";if(showBest){const bw=bestOut(d);if(bw&&!bw.none){bw.runs.forEach(r=>{const c=clip(r.s,r.e);if(c)go+=seg(c[0],c[1],EDGE,"var(--go)",3.5,false).replace(/<circle /g,"<circle stroke-linecap=\"round\" ")})}}
   return `<svg viewBox="0 0 ${S} ${S}" data-in="${dr.toFixed(1)}" aria-hidden="true">${TICKS}${disc(d,dr)}${dayNightMarks(d,dr)}<g class="rain">${body}</g>${go}${now}
 <line class="mk2" visibility="hidden" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/><line class="mk" visibility="hidden" stroke="var(--ink)" stroke-width="2.5" stroke-linecap="round"/></svg>`;
 }
 function miniSvg(d){
   const C=[21,21];let o=`<circle cx="21" cy="21" r="15" fill="none" stroke="var(--track)" stroke-width="4"/>`;
   d.slots.forEach(s=>{const x=s.r;if(x.mm<MINMM||!(x.p>=LIKELY))return;const c=clip(s.k,s.k+1);if(c)o+=seg(c[0],c[1],15,x.snow?"#fff":rainShade(x.mm),4,false,C)});
-  let go="";if(showBest){const b=bestOut(d);if(b&&!b.none){const c=clip(b.s,b.e);if(c)go=seg(c[0],c[1],19.5,"var(--go)",2.2,false,C)}}
+  let go="";if(showBest){const b=bestOut(d);if(b&&!b.none){b.runs.forEach(r=>{const c=clip(r.s,r.e);if(c)go+=seg(c[0],c[1],19.5,"var(--go)",2.2,false,C)})}}
   return `<svg class="mini" viewBox="0 0 42 42" aria-hidden="true">${disc(d,12,C)}${o}${go}</svg>`;
 }
 const tempHtml=t=>{const v=r0(t);return v<0?`<span class="dt"><u>−</u>${-v}<i>°</i></span>`:`<span class="dt">${v}<i>°</i></span>`};
@@ -773,7 +782,7 @@ function drawChart(){
   if(ss!=null)o+=`<rect x="${pl+ss*step}" y="${top}" width="${Math.max(0,(24-ss)*step)}" height="${bot-top}" fill="var(--track)" opacity=".7"/>`;
   o+=`<line x1="${pl}" y1="${bot}" x2="${Wd-pr}" y2="${bot}" stroke="var(--line)"/>`;
   if(shown.rain)d.slots.forEach((s,i)=>{const mm=s.r.mm;if(mm<MINMM)return;const y=Y("rain",mm);o+=`<rect x="${(pl+i*step+1).toFixed(1)}" y="${y.toFixed(1)}" width="${(step-2).toFixed(1)}" height="${(bot-y).toFixed(1)}" rx="2" fill="${s.r.snow?"#c9d6e6":SCOL.rain}" opacity="${s.r.p>=LIKELY?.9:.35}"/>`});
-  if(showBest){const b=bestOut(d);if(b&&!b.none)o+=`<rect x="${(pl+b.s*step).toFixed(1)}" y="${bot+3}" width="${((b.e-b.s)*step).toFixed(1)}" height="5" rx="2.5" fill="var(--go)"/>`}
+  if(showBest){const b=bestOut(d);if(b&&!b.none)b.runs.forEach(r=>{o+=`<rect x="${(pl+r.s*step).toFixed(1)}" y="${bot+3}" width="${((r.e-r.s)*step).toFixed(1)}" height="5" rx="2.5" fill="var(--go)"/>`})}
   lines.forEach(key=>{if(!shown[key]||key==="rain")return;
     o+=`<polyline fill="none" stroke="${SCOL[key]}" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round" points="${vals[key].map((v,i)=>`${X(i).toFixed(1)},${Y(key,v).toFixed(1)}`).join(" ")}"/>`});
   const every=Wd<500?4:3;let icons="";
