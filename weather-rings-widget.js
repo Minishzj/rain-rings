@@ -294,13 +294,11 @@ function disc(ctx, cx, cy, r, d) {
   ctx.setFillColor(new Color(NIGHTC));
   ctx.fillEllipse(new Rect((cx - r) * S, (cy - r) * S, 2 * r * S, 2 * r * S));
   if (d.ss > d.sr) {
-    // daytime is the part above the line from sunrise to sunset
+    // daytime is a slice from the centre, between sunrise and sunset
     const path = new Path();
     const steps = Math.max(8, Math.ceil((d.ss - d.sr) * 4));
-    for (let i = 0; i <= steps; i++) {
-      const p = pt(cx, cy, r, d.sr + (d.ss - d.sr) * i / steps);
-      if (i === 0) path.move(p); else path.addLine(p);
-    }
+    path.move(new Point(cx * S, cy * S));
+    for (let i = 0; i <= steps; i++) path.addLine(pt(cx, cy, r, d.sr + (d.ss - d.sr) * i / steps));
     path.closeSubpath();
     ctx.addPath(path);
     ctx.setFillColor(new Color(DAYC));
