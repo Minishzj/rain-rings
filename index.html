@@ -440,6 +440,8 @@ function noGood(d,s){
   const hrs=d.full.filter(x=>x.h>=START&&x.h<END);
   const likely=hrs.filter(x=>x.mm>=MINMM&&x.p>=LIKELY),heavy=likely.some(x=>x.mm>=4);
   const wind=Math.max(0,...hrs.map(x=>x.wind)),gust=d.gust!=null?d.gust:wind;
+  const sr0=frac(d.sunrise),ss0=frac(d.sunset);
+  if(sr0==null||ss0==null||ss0-sr0<0.1){return (d.sun||0)>=6*3600?{head:"The sun doesn't set today",sub:"There is light around the clock, so you can plan your walk around the weather.",chip:"Light all day. Pick a dry hour."}:{head:"The sun stays down today",sub:"There is no daylight to plan around. If you go out, dress for the cold and take a light.",chip:"No daylight today."}}
   const over=d.di===0&&s&&s.sc.length===0&&new Date().getHours()+new Date().getMinutes()/60>=s.ss-0.25;
   if(over)return {head:"Daylight is over for today",sub:"Tomorrow's best hours are in the list below.",chip:"Daylight is over for today."};
   if(hrs.some(x=>x.code>=95))return {head:"Better stay in today",sub:"Thunder is possible, so plan to be indoors when it comes.",chip:"Thunder is possible. Better stay in."};
