@@ -30,9 +30,13 @@
 *{box-sizing:border-box;min-width:0}
 html{background:var(--bgc)}
 body{margin:0;color:var(--ink);font:16px/1.45 Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-text-size-adjust:100%}
-.bg{position:fixed;inset:0;z-index:-1;background:var(--bgc) var(--bgimg) center top/cover no-repeat}
-@media(min-aspect-ratio:3/4){.bg{background-size:auto 100%}}
-main{max-width:560px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 14px) 16px calc(env(safe-area-inset-bottom) + 40px)}
+.bg{position:fixed;inset:0;z-index:-1;background:var(--bgc);overflow:hidden}
+.bg::after{content:"";position:absolute;top:0;bottom:0;left:50%;width:min(100%,480px);transform:translateX(-50%);background:var(--bgimg) center top/cover no-repeat}
+@media(min-width:520px){
+  .bg::before{content:"";position:absolute;inset:-60px;background:var(--bgimg) center/cover;filter:blur(46px) saturate(1.15);opacity:.55}
+  .bg::after{box-shadow:0 0 70px rgba(20,15,5,.28)}
+}
+main{max-width:480px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 14px) 16px calc(env(safe-area-inset-bottom) + 40px)}
 section[hidden]{display:none}
 button,input{font:inherit;color:inherit}
 button{cursor:pointer;-webkit-tap-highlight-color:transparent}
@@ -49,6 +53,7 @@ a{color:var(--go)}
 .pill span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .round{display:flex;align-items:center;justify-content:center;width:44px;height:44px;border:0;border-radius:22px;background:var(--card);box-shadow:var(--shadow);font-size:22px;flex:none}
 .dots{display:flex;gap:6px}
+.tools{display:flex;gap:8px}
 .dots i{width:7px;height:7px;border-radius:4px;background:var(--soft);opacity:.4}
 .dots i.on{background:var(--ink);opacity:1}
 .head{display:flex;align-items:flex-start;gap:8px;margin:0 0 14px;padding:12px 14px;border-radius:20px;background:var(--card2);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
@@ -73,7 +78,8 @@ a{color:var(--go)}
 .ring{position:relative;width:100%;aspect-ratio:1;margin:0 auto}
 .ring svg{display:block;width:100%;height:100%}
 .mid{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.15;pointer-events:none;color:#D9E2EC}
-.mid .dt{color:#fff;font-weight:600;font-size:34px}
+.mid .dt{position:relative;color:#fff;font-weight:600;font-size:34px}
+.mid .dt i{position:absolute;left:100%;top:0;font-style:normal;font-weight:500;font-size:.62em;line-height:1.5;margin-left:1px}
 .mid .tm{font-size:15px;font-weight:500}
 [data-layers="2"] .mid .dt{font-size:26px}
 [data-layers="3"] .mid .dt{font-size:20px}[data-layers="3"] .mid .tm{font-size:12px}
@@ -94,6 +100,9 @@ a{color:var(--go)}
 .ctop img{width:48px;height:48px;flex:none}
 .note{font-size:14px;color:var(--soft);text-align:center;min-height:2.9em;display:flex;align-items:center;justify-content:center}
 .scrub .note{color:var(--ink)}
+.dn{display:flex;gap:14px;justify-content:center;font-size:12px;color:var(--soft);margin-top:-2px}
+.dn span{display:flex;align-items:center;gap:6px}
+.dn b{width:11px;height:11px;border-radius:50%;display:inline-block;box-shadow:inset 0 0 0 1px rgba(255,255,255,.25)}
 .hint{font-size:12px;color:var(--soft);text-align:center}
 .gochip{display:inline-flex;align-items:center;gap:8px;background:var(--chip);color:var(--chipink);border-radius:20px;padding:7px 16px;font-weight:600;font-size:15px;text-align:left}
 .gochip.none{background:var(--card2);color:var(--soft);font-weight:500}
@@ -230,7 +239,7 @@ dialog p{margin:0 0 10px;font-size:15px}
 <div class="bar">
 <button type="button" class="pill" id="placeBtn" aria-label="Choose a place"><i class="ti ti-map-pin" aria-hidden="true"></i><span id="placeName">Almere</span><i class="ti ti-chevron-down" aria-hidden="true"></i></button>
 <div class="dots" id="dots" aria-hidden="true"></div>
-<button type="button" class="round" id="listBtn" aria-label="Your places"><i class="ti ti-list" aria-hidden="true"></i></button>
+<div class="tools"><button type="button" class="round" id="themeBtn" aria-label="Switch light or dark"><i class="ti ti-moon" aria-hidden="true"></i></button><button type="button" class="round" id="listBtn" aria-label="Your places"><i class="ti ti-list" aria-hidden="true"></i></button></div>
 </div>
 <div class="head"><div style="flex:1"><h1 id="headline">Good Hours</h1><p id="subline"></p></div><button type="button" class="info" id="howBtn" aria-label="How to read the dials">i</button></div>
 <div id="status">Loading forecast…</div>
@@ -289,10 +298,36 @@ const frac=s=>s?(+s.slice(11,13))+(+s.slice(14,16))/60:null;
 let themePref=store.get("gh-theme")||"auto";
 const mq=matchMedia("(prefers-color-scheme: dark)");
 const isDark=()=>themePref==="dark"||(themePref==="auto"&&mq.matches);
-function applyTheme(){document.documentElement.dataset.theme=isDark()?"dark":"light";document.querySelectorAll("#themeSeg button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.t===themePref))}
+function applyTheme(){document.documentElement.dataset.theme=isDark()?"dark":"light";const tb=document.getElementById("themeBtn");if(tb){tb.querySelector("i").className="ti "+(isDark()?"ti-sun":"ti-moon");tb.setAttribute("aria-label",isDark()?"Switch to light":"Switch to dark")}document.querySelectorAll("#themeSeg button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.t===themePref))}
 applyTheme();
 mq.addEventListener?.("change",()=>{applyTheme();if(days.length)renderAll()});
-const icon=k=>`assets/icons/${k}-${isDark()?"d":"l"}.png`;
+function ringIcon(k){
+  const D=isDark(),c={sun:D?"#E9B04F":"#E2A847",rain:D?"#8CB4D8":"#5E8CB0",heavy:D?"#6FA0CC":"#3F6D96",cloud:D?"#7C879A":"#9AA3AD",night:D?"#8B9BBA":"#46556E",track:D?"#34405A":"#E4DCCB",ink:D?"#F1EBDD":"#2F3833",dusk:D?"#E58F5C":"#D9763C"};
+  const C=2*Math.PI*18,arc=(a,b,col,sw=6)=>`<circle cx="24" cy="24" r="18" fill="none" stroke="${col}" stroke-width="${sw}" stroke-dasharray="${((b-a)*C).toFixed(2)} ${C.toFixed(2)}" stroke-dashoffset="${(-a*C).toFixed(2)}" transform="rotate(-90 24 24)"/>`;
+  const full=col=>`<circle cx="24" cy="24" r="18" fill="none" stroke="${col}" stroke-width="6"/>`;
+  const drops=(col,n,len)=>Array.from({length:n},(_,i)=>{const x=24+(i-(n-1)/2)*6;return `<line x1="${x-1}" y1="${21-len/2+ (i%2)*2}" x2="${x-2.4}" y2="${21+len/2+(i%2)*2}" stroke="${col}" stroke-width="2.2" stroke-linecap="round"/>`}).join("");
+  const moon=(x,y,sc)=>`<path transform="translate(${x} ${y}) scale(${sc})" d="M1.6 -4.6A4.8 4.8 0 1 0 4.8 1.6A3.7 3.7 0 0 1 1.6 -4.6Z" fill="${D?"#E7DDBE":"#5C6C88"}"/>`;
+  let b="";
+  switch(k){
+    case"sun":b=full(c.sun)+`<circle cx="24" cy="24" r="5" fill="${c.sun}"/>`;break;
+    case"partly":b=full(c.track)+arc(0,.6,c.sun)+arc(.6,1,c.cloud)+`<circle cx="24" cy="24" r="4" fill="${c.cloud}"/>`;break;
+    case"cloudy":b=full(c.cloud)+`<line x1="17" y1="22" x2="31" y2="22" stroke="${c.cloud}" stroke-width="2.4" stroke-linecap="round"/><line x1="19" y1="27" x2="29" y2="27" stroke="${c.cloud}" stroke-width="2.4" stroke-linecap="round"/>`;break;
+    case"rain":b=full(c.rain)+drops(c.rain,3,7);break;
+    case"heavyrain":b=full(c.heavy).replace('stroke-width="6"','stroke-width="7.5"')+drops(c.heavy,4,9);break;
+    case"thunder":b=full(c.cloud)+`<path d="M26 14L18 26h5l-2 8 9-13h-5z" fill="${c.sun}"/>`;break;
+    case"snow":b=`<circle cx="24" cy="24" r="18" fill="none" stroke="${c.cloud}" stroke-width="7.5"/>`+full(D?"#fff":"#fff").replace('stroke-width="6"','stroke-width="5"')+[[19,22],[29,22],[24,29]].map(p=>`<circle cx="${p[0]}" cy="${p[1]}" r="2" fill="${c.cloud}"/>`).join("");break;
+    case"fog":b=`<circle cx="24" cy="24" r="18" fill="none" stroke="${c.cloud}" stroke-width="6" stroke-dasharray="7 4.3"/><line x1="17" y1="21" x2="31" y2="21" stroke="${c.cloud}" stroke-width="2.4" stroke-linecap="round"/><line x1="17" y1="27" x2="31" y2="27" stroke="${c.cloud}" stroke-width="2.4" stroke-linecap="round"/>`;break;
+    case"night":b=full(c.night)+moon(24,24,1.2);break;
+    case"nightcloud":b=full(c.track)+arc(0,.55,c.night)+arc(.55,1,c.cloud)+moon(24,24,1);break;
+    case"showersun":b=full(c.track)+arc(0,.5,c.sun)+arc(.5,1,c.rain)+drops(c.rain,3,6);break;
+    case"mixed":b=`<circle cx="24" cy="24" r="18" fill="none" stroke="${c.rain}" stroke-width="6" stroke-dasharray="9 5.3"/>`+`<circle cx="24" cy="24" r="18" fill="none" stroke="#fff" stroke-width="6" stroke-dasharray="3 11.3" stroke-dashoffset="-9"/>`+drops(c.rain,2,7);break;
+    case"sunrise":b=full(c.track)+arc(.25,.75,c.sun)+`<line x1="14" y1="30" x2="34" y2="30" stroke="${c.sun}" stroke-width="2.4" stroke-linecap="round"/><path d="M24 25V16M20 20l4-4 4 4" fill="none" stroke="${c.sun}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>`;break;
+    case"sunset":b=full(c.track)+arc(.25,.75,c.dusk)+`<line x1="14" y1="30" x2="34" y2="30" stroke="${c.dusk}" stroke-width="2.4" stroke-linecap="round"/><path d="M24 16V25M20 21l4 4 4-4" fill="none" stroke="${c.dusk}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>`;break;
+    default:b=full(c.cloud);
+  }
+  return "data:image/svg+xml,"+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48">${b}</svg>`);
+}
+const icon=k=>ringIcon(k);
 
 /* places */
 const DEFAULT={name:"Almere",country:"Netherlands",lat:52.37,lon:5.21};
@@ -472,6 +507,17 @@ function disc(d,dr,C){
     o+=`<path d="M${C[0]} ${C[1]}L${C[0]+dr*Math.cos(a0)} ${C[1]+dr*Math.sin(a0)}A${dr} ${dr} 0 ${big} 1 ${C[0]+dr*Math.cos(a1)} ${C[1]+dr*Math.sin(a1)}Z" fill="var(--dayc)"/>`}
   return o;
 }
+function dayNightMarks(d,dr){
+  const sr=frac(d.sunrise),ss=frac(d.sunset);if(sr==null||ss==null||ss<=sr)return "";
+  const a0=ang(sr),a1=ang(ss),am=ang((sr+ss)/2),an=ang(((sr+ss)/2+12)%24);
+  const gp=(a,k)=>[cx+dr*k*Math.cos(a),cy+dr*k*Math.sin(a)];
+  const [sx,sy]=gp(am,.6),[mx,my]=gp(an,.6);
+  const sun=`<g transform="translate(${sx.toFixed(1)} ${sy.toFixed(1)})" fill="none" stroke="#FFE3A3" stroke-width="1.1" stroke-linecap="round" opacity=".95"><circle r="2.6" fill="#FFE3A3"/>${[0,45,90,135,180,225,270,315].map(a=>`<line x1="${(4.2*Math.cos(a*Math.PI/180)).toFixed(2)}" y1="${(4.2*Math.sin(a*Math.PI/180)).toFixed(2)}" x2="${(5.6*Math.cos(a*Math.PI/180)).toFixed(2)}" y2="${(5.6*Math.sin(a*Math.PI/180)).toFixed(2)}"/>`).join("")}</g>`;
+  const moon=`<g transform="translate(${mx.toFixed(1)} ${my.toFixed(1)})" opacity=".85"><path d="M1.6 -4.6A4.8 4.8 0 1 0 4.8 1.6A3.7 3.7 0 0 1 1.6 -4.6Z" fill="#C9D3E6"/></g>`;
+  const lab=(t,a,anchor)=>{const [x,y]=gp(a,.8);return `<text x="${x.toFixed(1)}" y="${(y+1.6).toFixed(1)}" font-size="5.2" fill="#fff" fill-opacity=".8" text-anchor="${anchor}" font-weight="500">${clockTime(t)}</text>`};
+  const edge=a=>{const [x1,y1]=gp(a,.9),[x2,y2]=gp(a,1);return `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="#fff" stroke-opacity=".55" stroke-width="1.2" stroke-linecap="round"/>`};
+  return sun+moon;
+}
 function clockSvg(d){
   let body="";const act=LAYERS.map(l=>l[0]).filter(k=>layers.includes(k));let r=R,w=W;
   act.forEach((key,idx)=>{if(idx>0){r=r-w/2-3-3;w=6}
@@ -480,7 +526,7 @@ function clockSvg(d){
   let now="";
   if(d.di===0){const t=new Date(),h=t.getHours()+t.getMinutes()/60;now=`<g class="now" style="--a:${(((h+12)%24)/24*360).toFixed(1)}deg"><line x1="${cx}" y1="${cy-dr+2}" x2="${cx}" y2="${cy-EDGE-2}" stroke="var(--ink)" stroke-width="3" stroke-linecap="round"/><line x1="${cx}" y1="${cy-dr+2}" x2="${cx}" y2="${cy-dr-2}" stroke="#fff" stroke-width="3" stroke-linecap="round"/></g>`}
   let go="";if(showBest){const bw=bestOut(d);if(bw&&!bw.none){const c=clip(bw.s,bw.e);if(c)go=seg(c[0],c[1],EDGE,"var(--go)",3.5,false).replace(/<circle /g,"<circle stroke-linecap=\"round\" ")}}
-  return `<svg viewBox="0 0 ${S} ${S}" data-in="${dr.toFixed(1)}" aria-hidden="true">${TICKS}${disc(d,dr)}<g class="rain">${body}</g>${go}${now}
+  return `<svg viewBox="0 0 ${S} ${S}" data-in="${dr.toFixed(1)}" aria-hidden="true">${TICKS}${disc(d,dr)}${dayNightMarks(d,dr)}<g class="rain">${body}</g>${go}${now}
 <line class="mk2" visibility="hidden" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/><line class="mk" visibility="hidden" stroke="var(--ink)" stroke-width="2.5" stroke-linecap="round"/></svg>`;
 }
 function miniSvg(d){
@@ -489,8 +535,9 @@ function miniSvg(d){
   let go="";if(showBest){const b=bestOut(d);if(b&&!b.none){const c=clip(b.s,b.e);if(c)go=seg(c[0],c[1],19.5,"var(--go)",2.2,false,C)}}
   return `<svg class="mini" viewBox="0 0 42 42" aria-hidden="true">${disc(d,12,C)}${o}${go}</svg>`;
 }
-const midDefault=d=>{let t=d.tmax;if(d.di===0){const h=new Date().getHours(),x=d.full.find(y=>y.h===h);if(x&&x.t!=null)t=x.t}return `<span class="dt">${r0(t)}°</span>`};
-const ringHtml=d=>`<div class="ring">${clockSvg(d)}<div class="mid">${midDefault(d)}</div></div>`;
+const midDefault=d=>{let t=d.tmax;if(d.di===0){const h=new Date().getHours(),x=d.full.find(y=>y.h===h);if(x&&x.t!=null)t=x.t}return `<span class="dt">${r0(t)}<i>°</i></span>`};
+const dnLegend=d=>{const sr=frac(d.sunrise),ss=frac(d.sunset);return sr==null||ss==null?"":`<div class="dn"><span><b style="background:var(--dayc)"></b>Day ${clockTime(sr)} to ${clockTime(ss)}</span><span><b style="background:var(--nightc)"></b>Night</span></div>`};
+const ringHtml=d=>`<div class="ring">${clockSvg(d)}<div class="mid">${midDefault(d)}</div></div>${dnLegend(d)}`;
 function rainLabel(){if(!days.length)return "Rain";const hs=days.some(d=>d.full.some(x=>x.mm>=MINMM&&x.snow)),hr=days.some(d=>d.full.some(x=>x.mm>=MINMM&&!x.snow));return hs&&hr?"Precip":hs?"Snow":"Rain"}
 function layerBar(){
   return LAYERS.map(([k,n,ic])=>{if(k==="rain"){n=rainLabel();if(n==="Snow")ic="ti-snowflake"}
@@ -554,7 +601,7 @@ function showTime(el,ev){
   mk.setAttribute("visibility","visible");mk2.setAttribute("visibility","visible");
   mk.setAttribute("x1",cx+dr*c);mk.setAttribute("y1",cy+dr*sn);mk.setAttribute("x2",cx+(EDGE+2)*c);mk.setAttribute("y2",cy+(EDGE+2)*sn);
   mk2.setAttribute("x1",cx+8*c);mk2.setAttribute("y1",cy+8*sn);mk2.setAttribute("x2",cx+dr*c);mk2.setAttribute("y2",cy+dr*sn);
-  mid.innerHTML=`<span class="dt">${r0(x.t)}°</span><span class="tm">${clockTime(t)}</span>`;
+  mid.innerHTML=`<span class="dt">${r0(x.t)}<i>°</i></span><span class="tm">${clockTime(t)}</span>`;
   const sr=frac(d.sunrise),ss=frac(d.sunset),night=sr!=null&&ss!=null&&(t<sr||t>=ss);
   el.querySelector(".note").textContent=`${clockTime(t)}, ${r0(x.t)}°. `+hourText(x,night);
   el.classList.add("scrub");
@@ -809,6 +856,7 @@ $("plist").addEventListener("click",e=>{
 });
 $("plist").addEventListener("keydown",e=>{if((e.key==="Enter"||e.key===" ")&&e.target.classList.contains("pc")){e.preventDefault();e.target.click()}});
 $("editBtn").addEventListener("click",()=>{editing=!editing;renderPlaces()});
+$("themeBtn").addEventListener("click",()=>{themePref=isDark()?"light":"dark";store.set("gh-theme",themePref);applyTheme();if(days.length)renderAll()});
 $("themeSeg").addEventListener("click",e=>{const b=e.target.closest("[data-t]");if(!b)return;themePref=b.dataset.t;store.set("gh-theme",themePref);applyTheme();if(days.length)renderAll()});
 
 /* search */
@@ -861,7 +909,7 @@ document.addEventListener("click",e=>{if(!$("places").hidden&&!$("q").value&&!e.
 
 $("towidget").addEventListener("click",()=>{
   const nm=place.mine?"My location":place.name;
-  location.href="scriptable:///run/Weather%20rings?name="+encodeURIComponent(nm)+"&lat="+place.lat+"&lon="+place.lon;
+  location.href="scriptable:///run/Good%20Hours?name="+encodeURIComponent(nm)+"&lat="+place.lat+"&lon="+place.lon;
 });
 
 if(location.hash==="#places")renderPlaces();

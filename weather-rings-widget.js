@@ -1,4 +1,4 @@
-// Weather rings widget for Scriptable (free iPhone app)
+// Good Hours widget for Scriptable (free iPhone app)
 // Medium widget: the place, today's date, today as two clocks (AM and PM) with rain and sun,
 // a rain summary and the best time to go out.
 // One 24 hour dial per day: noon on top, 18 on the right, midnight at the bottom, 6 on the left.
@@ -76,7 +76,7 @@ async function typePlace() {
 // Runs when you open the script in Scriptable.
 async function chooser() {
   const a = new Alert();
-  a.title = "Weather rings";
+  a.title = "Good Hours";
   const cur = loadSetting(), places = loadPlaces();
   a.message = (cur && cur.mode === "fixed" ? "Default: " + cur.place.name : "Default: your location") +
     (places.length ? "\nSaved: " + places.map(p => p.name).join(", ") : "") +
