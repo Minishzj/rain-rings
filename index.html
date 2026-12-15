@@ -20,12 +20,12 @@
 :root{
   --bgc:#F4EFE4;--card:rgba(252,248,240,.93);--card2:rgba(252,248,240,.75);--ink:#2F3833;--soft:#66655A;--line:#E4DCCB;--track:#E8E0CF;
   --rain:#5E8CB0;--sun:#E2A847;--go:#4F7D4B;--chip:#E3ECDD;--chipink:#3E6B3A;--on:#2F3833;--onink:#FBF7EF;--field:rgba(255,255,255,.88);
-  --nightc:#2E3A4B;--dayc:#5E84A0;--shadow:0 6px 20px rgba(40,30,10,.10);--bgimg:url(assets/bg-light.jpg);--sky:#8b95a6;
+  --nightc:#2E3A4B;--dayc:#5E84A0;--dayg:#6F93AE;--nightg:#3D4B60;--shadow:0 6px 20px rgba(40,30,10,.10);--bgimg:url(assets/bg-light.jpg);--sky:#8b95a6;
 }
 :root[data-theme=dark]{
   --bgc:#1C2639;--card:rgba(30,40,58,.9);--card2:rgba(30,40,58,.7);--ink:#F1EBDD;--soft:#AEB6C3;--line:#34405A;--track:#2C3850;
   --rain:#8CB4D8;--sun:#E9B04F;--go:#86B981;--chip:#E8EFE2;--chipink:#3E6B3A;--on:#F1EBDD;--onink:#1C2639;--field:rgba(20,27,43,.92);
-  --nightc:#141B2B;--dayc:#3D6185;--shadow:0 6px 20px rgba(0,0,0,.25);--bgimg:url(assets/bg-dark.jpg);--sky:#7c879a;
+  --nightc:#141B2B;--dayc:#3D6185;--dayg:#4D7399;--nightg:#222D45;--shadow:0 6px 20px rgba(0,0,0,.25);--bgimg:url(assets/bg-dark.jpg);--sky:#7c879a;
 }
 *{box-sizing:border-box;min-width:0}
 html{background:var(--bgc)}
@@ -54,8 +54,10 @@ a{color:var(--go)}
 .round{display:flex;align-items:center;justify-content:center;width:44px;height:44px;border:0;border-radius:22px;background:var(--card);box-shadow:var(--shadow);font-size:22px;flex:none}
 .dots{display:flex;gap:6px}
 .tools{display:flex;gap:8px}
-.dots i{width:7px;height:7px;border-radius:4px;background:var(--soft);opacity:.4}
-.dots i.on{background:var(--ink);opacity:1}
+.dots button{display:flex;align-items:center;justify-content:center;width:26px;height:40px;padding:0;border:0;background:none}
+.dots i{width:8px;height:8px;border-radius:4px;background:var(--soft);opacity:.45;transition:transform .15s}
+.dots button.on i{background:var(--ink);opacity:1;transform:scale(1.25)}
+.dots{gap:0}
 .head{display:flex;align-items:flex-start;gap:8px;margin:0 0 14px;padding:12px 14px;border-radius:20px;background:var(--card2);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
 .head h1{font-family:Fraunces,Georgia,serif;font-size:30px;line-height:1.15;margin:0;font-weight:600}
 .head p{margin:4px 0 0;color:var(--soft);font-size:15px}
@@ -143,7 +145,7 @@ a{color:var(--go)}
 .wk::-webkit-scrollbar{display:none}
 .dchip{flex:0 0 50px;display:flex;flex-direction:column;align-items:center;gap:2px;padding:7px 0;border-radius:14px;border:1px solid transparent;background:none;font-size:12px}
 .dchip b{font-weight:600}
-.dchip img{width:28px;height:28px}
+.dchip .mini{width:32px;height:32px}
 .dchip span{color:var(--soft)}
 .dchip[aria-current="true"]{background:var(--card);border:1.5px solid var(--ink)}
 .dvibe{margin:0 0 14px;padding:12px 14px;border-radius:20px;background:var(--card2);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
@@ -238,7 +240,7 @@ dialog p{margin:0 0 10px;font-size:15px}
 <section id="home">
 <div class="bar">
 <button type="button" class="pill" id="placeBtn" aria-label="Choose a place"><i class="ti ti-map-pin" aria-hidden="true"></i><span id="placeName">Almere</span><i class="ti ti-chevron-down" aria-hidden="true"></i></button>
-<div class="dots" id="dots" aria-hidden="true"></div>
+<div class="dots" id="dots" role="tablist" aria-label="Your places"></div>
 <div class="tools"><button type="button" class="round" id="themeBtn" aria-label="Switch light or dark"><i class="ti ti-moon" aria-hidden="true"></i></button><button type="button" class="round" id="listBtn" aria-label="Your places"><i class="ti ti-list" aria-hidden="true"></i></button></div>
 </div>
 <div class="head"><div style="flex:1"><h1 id="headline">Good Hours</h1><p id="subline"></p></div><button type="button" class="info" id="howBtn" aria-label="How to read the dials">i</button></div>
@@ -301,33 +303,7 @@ const isDark=()=>themePref==="dark"||(themePref==="auto"&&mq.matches);
 function applyTheme(){document.documentElement.dataset.theme=isDark()?"dark":"light";const tb=document.getElementById("themeBtn");if(tb){tb.querySelector("i").className="ti "+(isDark()?"ti-sun":"ti-moon");tb.setAttribute("aria-label",isDark()?"Switch to light":"Switch to dark")}document.querySelectorAll("#themeSeg button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.t===themePref))}
 applyTheme();
 mq.addEventListener?.("change",()=>{applyTheme();if(days.length)renderAll()});
-function ringIcon(k){
-  const D=isDark(),c={sun:D?"#E9B04F":"#E2A847",rain:D?"#8CB4D8":"#5E8CB0",heavy:D?"#6FA0CC":"#3F6D96",cloud:D?"#7C879A":"#9AA3AD",night:D?"#8B9BBA":"#46556E",track:D?"#34405A":"#E4DCCB",ink:D?"#F1EBDD":"#2F3833",dusk:D?"#E58F5C":"#D9763C"};
-  const C=2*Math.PI*18,arc=(a,b,col,sw=6)=>`<circle cx="24" cy="24" r="18" fill="none" stroke="${col}" stroke-width="${sw}" stroke-dasharray="${((b-a)*C).toFixed(2)} ${C.toFixed(2)}" stroke-dashoffset="${(-a*C).toFixed(2)}" transform="rotate(-90 24 24)"/>`;
-  const full=col=>`<circle cx="24" cy="24" r="18" fill="none" stroke="${col}" stroke-width="6"/>`;
-  const drops=(col,n,len)=>Array.from({length:n},(_,i)=>{const x=24+(i-(n-1)/2)*6;return `<line x1="${x-1}" y1="${21-len/2+ (i%2)*2}" x2="${x-2.4}" y2="${21+len/2+(i%2)*2}" stroke="${col}" stroke-width="2.2" stroke-linecap="round"/>`}).join("");
-  const moon=(x,y,sc)=>`<path transform="translate(${x} ${y}) scale(${sc})" d="M1.6 -4.6A4.8 4.8 0 1 0 4.8 1.6A3.7 3.7 0 0 1 1.6 -4.6Z" fill="${D?"#E7DDBE":"#5C6C88"}"/>`;
-  let b="";
-  switch(k){
-    case"sun":b=full(c.sun)+`<circle cx="24" cy="24" r="5" fill="${c.sun}"/>`;break;
-    case"partly":b=full(c.track)+arc(0,.6,c.sun)+arc(.6,1,c.cloud)+`<circle cx="24" cy="24" r="4" fill="${c.cloud}"/>`;break;
-    case"cloudy":b=full(c.cloud)+`<line x1="17" y1="22" x2="31" y2="22" stroke="${c.cloud}" stroke-width="2.4" stroke-linecap="round"/><line x1="19" y1="27" x2="29" y2="27" stroke="${c.cloud}" stroke-width="2.4" stroke-linecap="round"/>`;break;
-    case"rain":b=full(c.rain)+drops(c.rain,3,7);break;
-    case"heavyrain":b=full(c.heavy).replace('stroke-width="6"','stroke-width="7.5"')+drops(c.heavy,4,9);break;
-    case"thunder":b=full(c.cloud)+`<path d="M26 14L18 26h5l-2 8 9-13h-5z" fill="${c.sun}"/>`;break;
-    case"snow":b=`<circle cx="24" cy="24" r="18" fill="none" stroke="${c.cloud}" stroke-width="7.5"/>`+full(D?"#fff":"#fff").replace('stroke-width="6"','stroke-width="5"')+[[19,22],[29,22],[24,29]].map(p=>`<circle cx="${p[0]}" cy="${p[1]}" r="2" fill="${c.cloud}"/>`).join("");break;
-    case"fog":b=`<circle cx="24" cy="24" r="18" fill="none" stroke="${c.cloud}" stroke-width="6" stroke-dasharray="7 4.3"/><line x1="17" y1="21" x2="31" y2="21" stroke="${c.cloud}" stroke-width="2.4" stroke-linecap="round"/><line x1="17" y1="27" x2="31" y2="27" stroke="${c.cloud}" stroke-width="2.4" stroke-linecap="round"/>`;break;
-    case"night":b=full(c.night)+moon(24,24,1.2);break;
-    case"nightcloud":b=full(c.track)+arc(0,.55,c.night)+arc(.55,1,c.cloud)+moon(24,24,1);break;
-    case"showersun":b=full(c.track)+arc(0,.5,c.sun)+arc(.5,1,c.rain)+drops(c.rain,3,6);break;
-    case"mixed":b=`<circle cx="24" cy="24" r="18" fill="none" stroke="${c.rain}" stroke-width="6" stroke-dasharray="9 5.3"/>`+`<circle cx="24" cy="24" r="18" fill="none" stroke="#fff" stroke-width="6" stroke-dasharray="3 11.3" stroke-dashoffset="-9"/>`+drops(c.rain,2,7);break;
-    case"sunrise":b=full(c.track)+arc(.25,.75,c.sun)+`<line x1="14" y1="30" x2="34" y2="30" stroke="${c.sun}" stroke-width="2.4" stroke-linecap="round"/><path d="M24 25V16M20 20l4-4 4 4" fill="none" stroke="${c.sun}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>`;break;
-    case"sunset":b=full(c.track)+arc(.25,.75,c.dusk)+`<line x1="14" y1="30" x2="34" y2="30" stroke="${c.dusk}" stroke-width="2.4" stroke-linecap="round"/><path d="M24 16V25M20 21l4 4 4-4" fill="none" stroke="${c.dusk}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>`;break;
-    default:b=full(c.cloud);
-  }
-  return "data:image/svg+xml,"+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48">${b}</svg>`);
-}
-const icon=k=>ringIcon(k);
+const icon=k=>`assets/icons/${k}-${isDark()?"d":"l"}.png`;
 
 /* places */
 const DEFAULT={name:"Almere",country:"Netherlands",lat:52.37,lon:5.21};
@@ -457,6 +433,22 @@ function scoreHours(d){
 }
 /* hours worth being outside: daylight, dry, not stormy, air fine */
 function goodHours(d){const s=scoreHours(d);if(!s)return 0;return s.sc.filter(o=>o&&o.v>=.5).length}
+/* what to say when there are no good hours, so the headline and the advice agree */
+function noGood(d,s){
+  s=s||scoreHours(d);
+  const hrs=d.full.filter(x=>x.h>=START&&x.h<END);
+  const likely=hrs.filter(x=>x.mm>=MINMM&&x.p>=LIKELY),heavy=likely.some(x=>x.mm>=4);
+  const wind=Math.max(0,...hrs.map(x=>x.wind)),gust=d.gust!=null?d.gust:wind;
+  const over=d.di===0&&s&&s.sc.length===0&&new Date().getHours()+new Date().getMinutes()/60>=s.ss-0.25;
+  if(over)return {head:"Daylight is over for today",sub:"Tomorrow's best hours are in the list below.",chip:"Daylight is over for today."};
+  if(hrs.some(x=>x.code>=95))return {head:"Better stay in today",sub:"Thunder is possible, so plan to be indoors when it comes.",chip:"Thunder is possible. Better stay in."};
+  if(s&&s.airBlocked)return {head:"The air is poor today",sub:"Keep time outside short and stay away from busy roads.",chip:"Air quality is poor. Keep time outside short."};
+  if(wind>=50||gust>=75)return {head:"Better stay in today",sub:`It is very windy, with gusts up to ${r0(gust)} km/h.`,chip:"Very windy. Better stay in."};
+  if(heavy||likely.length>=8)return {head:"Take your rain jacket",sub:heavy?"Heavy rain on and off today. Go out only if you are dressed for it.":"Rain most of the day. A proper jacket keeps it fine to go out.",chip:"Take your rain jacket and waterproof shoes."};
+  if(likely.length>=3)return {head:"Showers on and off",sub:"The dry gaps are short. Take an umbrella and keep walks short.",chip:"The dry gaps are short. Keep walks short."};
+  if(wind>=35)return {head:"A windy day",sub:"Keep walks short and stay out of the wind where you can.",chip:"Windy. Keep walks short."};
+  return {head:"Keep it short today",sub:"There is no long stretch of good weather, but a short walk is fine.",chip:"A short walk is fine."};
+}
 function bestOut(d){
   if(d._best!==undefined)return d._best;
   const s=scoreHours(d);if(!s)return d._best=null;
@@ -464,9 +456,7 @@ function bestOut(d){
   let best=null;
   for(let i=0;i<sc.length;i++){if(!sc[i])continue;let sum=0;
     for(let L=1;L<=3&&i+L-1<sc.length&&sc[i+L-1];L++){sum+=sc[i+L-1].v;const val=sum/L+L*.8;if(!best||val>best.val)best={s:sc[i].k,e:sc[i].k+L,val,items:sc.slice(i,i+L)}}}
-  if(!best&&d.di===0&&sc.length===0&&new Date().getHours()+new Date().getMinutes()/60>=ss-0.25)return d._best={none:true,short:"Dark already",text:"Daylight is over for today."};
-  if(!best&&airBlocked)return d._best={none:true,short:"Poor air",text:"Air quality is poor in daylight. A good time to stay in."};
-  if(!best)return d._best={none:true,short:"Stay in",text:d.di===0?"No good dry spell left today.":"No good dry spell in daylight."};
+  if(!best){const n=noGood(d,s);return d._best={none:true,short:n.head,text:n.chip}}
   const it=best.items,feels=Math.min(...it.map(o=>o.x.feels)),wind=Math.max(...it.map(o=>o.x.wind)),maybe=it.some(o=>o.r.mm>=MINMM);
   const tips=[];
   if(feels<=2)tips.push("wrap up warm");else if(feels<=10)tips.push("bring a warm jacket");
@@ -512,8 +502,8 @@ function dayNightMarks(d,dr){
   const a0=ang(sr),a1=ang(ss),am=ang((sr+ss)/2),an=ang(((sr+ss)/2+12)%24);
   const gp=(a,k)=>[cx+dr*k*Math.cos(a),cy+dr*k*Math.sin(a)];
   const [sx,sy]=gp(am,.6),[mx,my]=gp(an,.6);
-  const sun=`<g transform="translate(${sx.toFixed(1)} ${sy.toFixed(1)})" fill="none" stroke="#FFE3A3" stroke-width="1.1" stroke-linecap="round" opacity=".95"><circle r="2.6" fill="#FFE3A3"/>${[0,45,90,135,180,225,270,315].map(a=>`<line x1="${(4.2*Math.cos(a*Math.PI/180)).toFixed(2)}" y1="${(4.2*Math.sin(a*Math.PI/180)).toFixed(2)}" x2="${(5.6*Math.cos(a*Math.PI/180)).toFixed(2)}" y2="${(5.6*Math.sin(a*Math.PI/180)).toFixed(2)}"/>`).join("")}</g>`;
-  const moon=`<g transform="translate(${mx.toFixed(1)} ${my.toFixed(1)})" opacity=".85"><path d="M1.6 -4.6A4.8 4.8 0 1 0 4.8 1.6A3.7 3.7 0 0 1 1.6 -4.6Z" fill="#C9D3E6"/></g>`;
+  const sun=`<g transform="translate(${sx.toFixed(1)} ${sy.toFixed(1)})" fill="none" stroke="var(--dayg)" stroke-width="1.1" stroke-linecap="round"><circle r="2.6" fill="var(--dayg)"/>${[0,45,90,135,180,225,270,315].map(a=>`<line x1="${(4.2*Math.cos(a*Math.PI/180)).toFixed(2)}" y1="${(4.2*Math.sin(a*Math.PI/180)).toFixed(2)}" x2="${(5.6*Math.cos(a*Math.PI/180)).toFixed(2)}" y2="${(5.6*Math.sin(a*Math.PI/180)).toFixed(2)}"/>`).join("")}</g>`;
+  const moon=`<g transform="translate(${mx.toFixed(1)} ${my.toFixed(1)})" ><path d="M1.6 -4.6A4.8 4.8 0 1 0 4.8 1.6A3.7 3.7 0 0 1 1.6 -4.6Z" fill="var(--nightg)"/></g>`;
   const lab=(t,a,anchor)=>{const [x,y]=gp(a,.8);return `<text x="${x.toFixed(1)}" y="${(y+1.6).toFixed(1)}" font-size="5.2" fill="#fff" fill-opacity=".8" text-anchor="${anchor}" font-weight="500">${clockTime(t)}</text>`};
   const edge=a=>{const [x1,y1]=gp(a,.9),[x2,y2]=gp(a,1);return `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="#fff" stroke-opacity=".55" stroke-width="1.2" stroke-linecap="round"/>`};
   return sun+moon;
@@ -567,10 +557,12 @@ function goChip(d){
 function renderHome(){
   const d=days[0];
   const g=goodHours(d);
-  $("headline").textContent=g===0?(d.di===0&&new Date().getHours()>=16?"Good hours are over for today":"No good hours today"):g===1?"1 good hour today":`${g} good hours today`;
-  $("subline").textContent=vibe(d).head;
+  if(g>=1){$("headline").textContent=g===1?"1 good hour today":`${g} good hours today`;$("subline").textContent=vibe(d).head}
+  else{const bo=bestOut(d),n=noGood(d);const win=bo&&!bo.none;
+    $("headline").textContent=win?"Keep it short today":n.head;
+    $("subline").textContent=win?`The best window is ${bo.short}.`:n.sub}
   $("today").innerHTML=`<div class="card hero clk" data-i="0" tabindex="0" aria-label="Today: ${esc(d.note)}. Press Enter for details.">
-<div class="ctop"><div><b>Today</b><span>${r0(d.tmax)}° / ${r0(d.tmin)}° · ${fmtSunShort(d.sun)}</span></div><img src="${icon(dayKey(d))}" alt=""></div>
+<div class="ctop"><div><b>Today</b><span>${r0(d.tmax)}° / ${r0(d.tmin)}° · ${fmtSunShort(d.sun)}</span></div></div>
 ${ringHtml(d)}<div class="note">${noteHtml(d)}</div><div class="hint">Hold and slide around the dial to see any hour</div>${goChip(d)}</div>`;
   /* next 24 hours */
   const now=new Date(),h0=now.getHours(),i0=allHours.findIndex(x=>x.date===d.date&&x.h===h0);
@@ -578,13 +570,13 @@ ${ringHtml(d)}<div class="note">${noteHtml(d)}</div><div class="hint">Hold and s
   $("hours").innerHTML=list.map((x,j)=>{const r=x.next,wet=r.mm>=MINMM;return `<div class="hr"><span>${j===0?"Now":x.h}</span><img src="${icon(hourKey(x,r))}" alt=""><b>${r0(x.t)}°</b><small>${wet&&r.p>=20?r0(r.p)+"%":""}</small></div>`}).join("");
   $("rows").innerHTML=days.slice(1).map(d=>{const b=showBest?bestOut(d):null;
     return `<div class="row" data-i="${d.di}" role="link" tabindex="0" aria-label="${esc(d.long)}: ${esc(d.note)}">
-<div class="d"><b>${esc(d.label==="Tomorrow"?"Tmrw":d.wd)}</b><span>${d.dnum}</span></div><img src="${icon(dayKey(d))}" alt="">
+<div class="d"><b>${esc(d.label==="Tomorrow"?"Tmrw":d.wd)}</b><span>${d.dnum}</span></div>
 <div class="t"><div>${esc(d.note)}</div>${b?`<div class="g${b.none?" none":""}">${b.none?"":'<span class="walk"></span>'}${esc(b.none?b.short:b.short)}</div>`:""}</div>
 <div class="hl"><b>${r0(d.tmax)}°</b> <span>${r0(d.tmin)}°</span></div>${miniSvg(d)}</div>`}).join("");
 }
 function renderHeader(){
   $("placeName").textContent=place.mine?"My location":place.name;
-  $("dots").innerHTML=places.length>1?places.map((p,i)=>`<i class="${i===cur?"on":""}"></i>`).join(""):"";
+  $("dots").innerHTML=places.length>1?places.map((p,i)=>`<button type="button" role="tab" class="${i===cur?"on":""}" data-d="${i}" aria-selected="${i===cur}" aria-label="${esc(p.mine?"My location":p.name)}"><i></i></button>`).join(""):"";
 }
 
 /* hold and slide on dials */
@@ -654,7 +646,10 @@ $("rows").addEventListener("keydown",e=>{if(e.key!=="Enter"&&e.key!==" ")return;
 {let sx=null,sy=null,ok=false;
  $("home").addEventListener("touchstart",e=>{const t=e.touches[0];ok=e.touches.length===1&&!e.target.closest(".ring,.hours,.layerbar");sx=t.clientX;sy=t.clientY},{passive:true});
  $("home").addEventListener("touchend",e=>{if(!ok||scrubbing||places.length<2)return;const t=e.changedTouches[0],dx=t.clientX-sx,dy=t.clientY-sy;
-   if(Math.abs(dx)>70&&Math.abs(dy)<45){const n=(cur+(dx<0?1:-1)+places.length)%places.length;setPlace(n)}},{passive:true});}
+   if(Math.abs(dx)>55&&Math.abs(dy)<Math.abs(dx)*0.6){const n=(cur+(dx<0?1:-1)+places.length)%places.length;setPlace(n)}},{passive:true});}
+
+$("dots").addEventListener("click",e=>{const b=e.target.closest("[data-d]");if(b&&+b.dataset.d!==cur)setPlace(+b.dataset.d)});
+document.addEventListener("keydown",e=>{if(places.length<2||$("home").hidden||e.target.closest("input,textarea,dialog"))return;if(e.key==="ArrowLeft"||e.key==="ArrowRight"){setPlace((cur+(e.key==="ArrowRight"?1:-1)+places.length)%places.length)}});
 
 /* routes */
 let open=null;
@@ -740,7 +735,7 @@ function renderDash(){
 ${hasAir&&shown.air?`<div class="cap">Air quality through the day</div><div class="strip" id="airstrip"></div>`:""}
 <p class="small">Tap a card to add or remove its line. Slide on the chart to see any hour.</p></div>
 <div class="sunrow"><div><img src="${icon("sunrise")}" alt=""><span>Sunrise<b>${fmtTime(d.sunrise)}</b></span></div><div><img src="${icon("sunset")}" alt=""><span>Sunset<b>${fmtTime(d.sunset)}</b></span></div></div>`;
-  $("dayStrip").innerHTML=days.map((x,j)=>`<button type="button" class="dchip" data-j="${j}" role="tab" aria-label="${esc(x.long)}"${j===open?' aria-current="true" aria-selected="true"':' aria-selected="false"'}><b>${esc(j===0?"Today":x.wd)}</b><img src="${icon(dayKey(x))}" alt=""><span>${r0(x.tmax)}°</span></button>`).join("");
+  $("dayStrip").innerHTML=days.map((x,j)=>`<button type="button" class="dchip" data-j="${j}" role="tab" aria-label="${esc(x.long)}"${j===open?' aria-current="true" aria-selected="true"':' aria-selected="false"'}><b>${esc(j===0?"Today":x.wd)}</b>${miniSvg(x)}<span>${r0(x.tmax)}°</span></button>`).join("");
   const c=$("dayStrip").querySelector('[aria-current="true"]');if(c)$("dayStrip").scrollTo({left:c.offsetLeft-($("dayStrip").clientWidth-c.offsetWidth)/2,behavior:"auto"});
   $("dayNav").innerHTML=`<button type="button" data-step="-1"${open===0?" disabled":""}>Previous day</button><button type="button" data-step="1"${open===days.length-1?" disabled":""}>Next day</button>`;
   drawChart();
