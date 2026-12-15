@@ -355,6 +355,9 @@ function hourText(x,night){
   return parts.join(" ");
 }
 
+/* clock of the place being shown: getHours() and getMinutes() read the local time there, not on this device */
+let tzOff=null;
+function pnow(off){off=off==null?tzOff:off;const n=new Date();if(off==null)return n;return new Date(n.getTime()+off*1000+n.getTimezoneOffset()*60000)}
 function buildDays(data,aq){
   const H=data.hourly,D=data.daily;
   const all=H.time.map((t,i)=>{
@@ -366,7 +369,7 @@ function buildDays(data,aq){
   });
   all.forEach(x=>{x.snow=(x.snowCm>0.05)||(x.mm>=MINMM&&SNOWCODE(x.code))});
   const byDate={};all.forEach((x,i)=>{x.next=all[i+1]||x;(byDate[x.date]=byDate[x.date]||[]).push(x)});
-  return {days:D.time.map((date,di)=>summarise(date,di,byDate[date]||[],D)),all};
+  return {days:D.time.map((date,di)=>summarise(date,di,byDate[date]||[],D)),all,off:data.utc_offset_seconds||0};
 }
 function summarise(date,di,full,D){
   full.forEach(x=>{x.likely=x.p>=LIKELY;x.lvl=level(x.mm)});
@@ -421,7 +424,7 @@ let showBest=store.get("rr-best");if(showBest==null)showBest=true;
 function scoreHours(d){
   const sr=frac(d.sunrise),ss=frac(d.sunset);if(sr==null||ss==null)return null;
   let from=Math.ceil(sr-0.25);const to=Math.floor(ss+0.25);
-  if(d.di===0){const n=new Date();from=Math.max(from,n.getHours()+(n.getMinutes()>20?1:0))}
+  if(d.di===0){const n=pnow();from=Math.max(from,n.getHours()+(n.getMinutes()>20?1:0))}
   const sc=[];let airBlocked=false;
   for(let k=from;k<to;k++){
     const sl=d.slots.find(y=>y.k===k),x=d.full.find(y=>y.h===k);if(!sl||!x)continue;
@@ -445,7 +448,7 @@ function noGood(d,s){
   const wind=Math.max(0,...hrs.map(x=>x.wind)),gust=d.gust!=null?d.gust:wind;
   const sr0=frac(d.sunrise),ss0=frac(d.sunset);
   if(sr0==null||ss0==null||ss0-sr0<0.1){return (d.sun||0)>=6*3600?{head:"The sun doesn't set today",sub:"There is light around the clock, so you can plan your walk around the weather.",chip:"Light all day. Pick a dry hour."}:{head:"The sun stays down today",sub:"There is no daylight to plan around. If you go out, dress for the cold and take a light.",chip:"No daylight today."}}
-  const over=d.di===0&&s&&s.sc.length===0&&new Date().getHours()+new Date().getMinutes()/60>=s.ss-0.25;
+  const over=d.di===0&&s&&s.sc.length===0&&pnow().getHours()+pnow().getMinutes()/60>=s.ss-0.25;
   if(over)return {head:"Daylight is over for today",sub:"Tomorrow's best hours are in the list below.",chip:"Daylight is over for today."};
   if(hrs.some(x=>x.code>=95))return {head:"Better stay in today",sub:"Thunder is possible, so plan to be indoors when it comes.",chip:"Thunder is possible. Better stay in."};
   if(s&&s.airBlocked)return {head:"The air is poor today",sub:"Keep time outside short and stay away from busy roads.",chip:"Air quality is poor. Keep time outside short."};
@@ -520,7 +523,7 @@ function clockSvg(d){
     body+=`<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="var(--track)" stroke-width="${w}"/>`;body+=layerSegs(d,key,r,w)});
   const dr=r-w/2-1.5;
   let now="";
-  if(d.di===0){const t=new Date(),h=t.getHours()+t.getMinutes()/60;now=`<g class="now" style="--a:${(((h+12)%24)/24*360).toFixed(1)}deg"><line x1="${cx}" y1="${cy-dr+2}" x2="${cx}" y2="${cy-EDGE-2}" stroke="var(--ink)" stroke-width="3" stroke-linecap="round"/><line x1="${cx}" y1="${cy-dr+2}" x2="${cx}" y2="${cy-dr-2}" stroke="#fff" stroke-width="3" stroke-linecap="round"/></g>`}
+  if(d.di===0){const t=pnow(),h=t.getHours()+t.getMinutes()/60;now=`<g class="now" style="--a:${(((h+12)%24)/24*360).toFixed(1)}deg"><line x1="${cx}" y1="${cy-dr+2}" x2="${cx}" y2="${cy-EDGE-2}" stroke="var(--ink)" stroke-width="3" stroke-linecap="round"/><line x1="${cx}" y1="${cy-dr+2}" x2="${cx}" y2="${cy-dr-2}" stroke="#fff" stroke-width="3" stroke-linecap="round"/></g>`}
   let go="";if(showBest){const bw=bestOut(d);if(bw&&!bw.none){const c=clip(bw.s,bw.e);if(c)go=seg(c[0],c[1],EDGE,"var(--go)",3.5,false).replace(/<circle /g,"<circle stroke-linecap=\"round\" ")}}
   return `<svg viewBox="0 0 ${S} ${S}" data-in="${dr.toFixed(1)}" aria-hidden="true">${TICKS}${disc(d,dr)}${dayNightMarks(d,dr)}<g class="rain">${body}</g>${go}${now}
 <line class="mk2" visibility="hidden" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/><line class="mk" visibility="hidden" stroke="var(--ink)" stroke-width="2.5" stroke-linecap="round"/></svg>`;
@@ -532,7 +535,7 @@ function miniSvg(d){
   return `<svg class="mini" viewBox="0 0 42 42" aria-hidden="true">${disc(d,12,C)}${o}${go}</svg>`;
 }
 const tempHtml=t=>{const v=r0(t);return v<0?`<span class="dt"><u>−</u>${-v}<i>°</i></span>`:`<span class="dt">${v}<i>°</i></span>`};
-const midDefault=d=>{let t=d.tmax;if(d.di===0){const h=new Date().getHours(),x=d.full.find(y=>y.h===h);if(x&&x.t!=null)t=x.t}return tempHtml(t)};
+const midDefault=d=>{let t=d.tmax;if(d.di===0){const h=pnow().getHours(),x=d.full.find(y=>y.h===h);if(x&&x.t!=null)t=x.t}return tempHtml(t)};
 const dnLegend=d=>{const sr=frac(d.sunrise),ss=frac(d.sunset);return sr==null||ss==null?"":`<div class="dn"><span><b style="background:var(--dayc)"></b>Day ${clockTime(sr)} to ${clockTime(ss)}</span><span><b style="background:var(--nightc)"></b>Night</span></div>`};
 const ringHtml=d=>`<div class="ring">${clockSvg(d)}<div class="mid">${midDefault(d)}</div></div>`;
 function rainLabel(){if(!days.length)return "Rain";const hs=days.some(d=>d.full.some(x=>x.mm>=MINMM&&x.snow)),hr=days.some(d=>d.full.some(x=>x.mm>=MINMM&&!x.snow));return hs&&hr?"Precip":hs?"Snow":"Rain"}
@@ -572,7 +575,7 @@ function renderHome(){
 <div class="ctop"><div><b>Today</b><span>${r0(d.tmax)}° / ${r0(d.tmin)}° · ${fmtSunShort(d.sun)}</span></div></div>
 ${ringHtml(d)}<div class="note">${noteHtml(d)}</div><div class="hint">Hold and slide around the dial to see any hour</div>${goChip(d)}</div>`;
   /* next 24 hours */
-  const now=new Date(),h0=now.getHours(),i0=allHours.findIndex(x=>x.date===d.date&&x.h===h0);
+  const now=pnow(),h0=now.getHours(),i0=allHours.findIndex(x=>x.date===d.date&&x.h===h0);
   const list=allHours.slice(Math.max(0,i0),Math.max(0,i0)+25);
   $("hours").innerHTML=list.map((x,j)=>{const r=x.next,wet=r.mm>=MINMM;return `<div class="hr"><span>${j===0?"Now":x.h}</span><img src="${icon(hourKey(x,r))}" alt=""><b>${r0(x.t)}°</b><small>${wet&&r.p>=20?r0(r.p)+"%":""}</small></div>`}).join("");
   $("rows").innerHTML=days.slice(1).map(d=>{const b=showBest?bestOut(d):null;
@@ -680,7 +683,7 @@ $("howClose").addEventListener("click",()=>$("how").close());
 
 function vibe(d){
   let hrs=d.full.filter(x=>x.h>=START&&x.h<END);
-  if(d.di===0){const now=new Date().getHours();const r=hrs.filter(x=>x.h>=now);if(r.length&&r.length<hrs.length)hrs=r}
+  if(d.di===0){const now=pnow().getHours();const r=hrs.filter(x=>x.h>=now);if(r.length&&r.length<hrs.length)hrs=r}
   const likely=hrs.filter(x=>x.mm>=MINMM&&x.p>=LIKELY),maybe=hrs.filter(x=>x.mm>=MINMM&&x.p<LIKELY),n=likely.length;
   const blocks=[];likely.forEach(x=>{const b=blocks[blocks.length-1];if(b&&b.e===x.h-1)b.e=x.h;else blocks.push({s:x.h-1,e:x.h})});
   const pmax=Math.max(0,...likely.map(x=>x.p)),sure=pmax>=75?"likely":"probably";
@@ -793,7 +796,7 @@ function drawChart(){
     $("chartRead").innerHTML=`<div class="rtime">${hh(k)}</div><div class="rgrid">${rows}</div>`;
   };
   if(cursorDay!==open){cursorDay=open;cursorK=null}
-  if(cursorK==null)cursorK=d.di===0?Math.min(n-1,new Date().getHours()):12;
+  if(cursorK==null)cursorK=d.di===0?Math.min(n-1,pnow().getHours()):12;
   setCursor(cursorK);
   const kAt=ev=>{const r=svg.getBoundingClientRect();return Math.max(0,Math.min(n-1,Math.floor(((ev.clientX-r.left)/r.width*Wd-pl)/step)))};
   svg.onpointerdown=ev=>{drag=true;try{svg.setPointerCapture(ev.pointerId)}catch(e){}cursorK=kAt(ev);setCursor(cursorK)};
@@ -821,7 +824,7 @@ async function load(){
     let aq=null;
     try{if(ar&&ar.ok){const aj=await ar.json();aq={};(aj.hourly?.time||[]).forEach((t,i)=>{const a=aj.hourly.european_aqi?.[i],pm=aj.hourly.pm2_5?.[i];if(a!=null&&!(a===0&&!pm))aq[t]=a})}}catch(e){aq=null}
     const b=buildDays(await r.json(),aq);if(my!==lseq)return;
-    days=b.days;allHours=b.all;
+    days=b.days;allHours=b.all;tzOff=b.off;
     $("status").textContent="Updated "+new Date().toLocaleTimeString("en-GB",{hour:"2-digit",minute:"2-digit"});
     renderAll();route();
   }catch(e){if(my===lseq)$("status").textContent="Couldn't reach the weather service. Check your internet connection."}
@@ -834,8 +837,8 @@ let editing=false;const pcache={};
 async function placeSummary(p){
   const key=p.lat+","+p.lon;const c=pcache[key];if(c&&Date.now()-c.at<20*60e3)return c.v;
   const r=await fetch(FURL(p,1));const b=buildDays(await r.json(),null);const d=b.days[0];
-  const h=new Date().getHours(),x=d.full.find(y=>y.h===h);
-  const v={t:x?x.t:d.tmax,key:x?hourKey(x,x.next):dayKey(d),best:bestOut(d),good:goodHours(d)};
+  const h=pnow(b.off).getHours(),x=d.full.find(y=>y.h===h);
+  const keep=tzOff;tzOff=b.off;let v;try{v={t:x?x.t:d.tmax,key:x?hourKey(x,x.next):dayKey(d),best:bestOut(d),good:goodHours(d)}}finally{tzOff=keep}
   pcache[key]={at:Date.now(),v};return v;
 }
 function renderPlaces(){
