@@ -19,13 +19,16 @@
 <style>
 :root{
   --bgc:#F4EFE4;--card:rgba(252,248,240,.93);--card2:rgba(252,248,240,.75);--ink:#2F3833;--soft:#66655A;--line:#E4DCCB;--track:#E8E0CF;
-  --rain:#5E8CB0;--sun:#E2A847;--go:#4F7D4B;--go1:#A8CB9F;--go2:#6FA067;--go3:#33602F;--chip:#E3ECDD;--chipink:#3E6B3A;--on:#2F3833;--onink:#FBF7EF;--field:rgba(255,255,255,.88);
+  --rain:#5E8CB0;--sun:#E2A847;--go:#4F7D4B;--go1:#B7C6B1;--go2:#77A670;--go3:#1F6B2E;--chip:#E3ECDD;--chipink:#3E6B3A;--on:#2F3833;--onink:#FBF7EF;--field:rgba(255,255,255,.88);
   --nightc:#2E3A4B;--dayc:#5E84A0;--dayg:#6F93AE;--nightg:#3D4B60;--shadow:0 6px 20px rgba(40,30,10,.10);--bgimg:url(assets/bg-light.jpg);--sky:#8b95a6;
+  --rain0:#AEC6DA;--rain1:#5593D0;--rain2:#0F4FAE;--wind0:#D8D1DA;--wind1:#B3A8D0;--wind2:#8560C4;--wind3:#5A14A8;--warn:#9A4A00;--coren:#94A8BF;--cored:#C3D9E6;--temp:#C96A30;--severe:#B3261E;
 }
 :root[data-theme=dark]{
   --bgc:#1C2639;--card:rgba(30,40,58,.9);--card2:rgba(30,40,58,.7);--ink:#F1EBDD;--soft:#AEB6C3;--line:#34405A;--track:#2C3850;
-  --rain:#8CB4D8;--sun:#E9B04F;--go:#86B981;--go1:#CDE5C8;--go2:#93C28C;--go3:#4F9A48;--chip:#E8EFE2;--chipink:#3E6B3A;--on:#F1EBDD;--onink:#1C2639;--field:rgba(20,27,43,.92);
+  --rain:#8CB4D8;--sun:#E9B04F;--go:#86B981;--go1:#92A693;--go2:#5FA663;--go3:#1F9E3E;--chip:#E8EFE2;--chipink:#3E6B3A;--on:#F1EBDD;--onink:#1C2639;--field:rgba(20,27,43,.92);
   --nightc:#141B2B;--dayc:#3D6185;--dayg:#4D7399;--nightg:#222D45;--shadow:0 6px 20px rgba(0,0,0,.25);--bgimg:url(assets/bg-dark.jpg);--sky:#7c879a;
+  /* deeper and more saturated is stronger, but vivid enough never to sink into the dark ring */
+  --rain0:#93A9BF;--rain1:#5F9EE6;--rain2:#2B78FF;--wind0:#4B5068;--wind1:#A9A0C6;--wind2:#A67FE8;--wind3:#A33DFF;--warn:#FFB75E;--coren:#7F93AD;--cored:#AAC6D8;--temp:#E08A55;--severe:#FF8A7A;
 }
 *{box-sizing:border-box;min-width:0}
 html{background:var(--bgc)}
@@ -58,14 +61,20 @@ a{color:var(--go)}
 .dots i{width:8px;height:8px;border-radius:4px;background:var(--soft);opacity:.45;transition:transform .15s}
 .dots button.on i{background:var(--ink);opacity:1;transform:scale(1.25)}
 .dots{gap:0}
-.head{display:flex;align-items:flex-start;gap:8px;margin:0 0 14px;padding:12px 14px;border-radius:20px;background:var(--card2);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
-.head h1{font-family:Fraunces,Georgia,serif;font-size:30px;line-height:1.15;margin:0;font-weight:600}
-.head p{margin:4px 0 0;color:var(--soft);font-size:15px}
-.info{width:36px;height:36px;border-radius:18px;border:1px solid var(--line);background:var(--card);color:var(--soft);font-family:Fraunces,Georgia,serif;font-weight:600;font-size:17px;flex:none}
-#status{font-size:12.5px;color:var(--soft);margin:-8px 6px 10px;min-height:16px}
+.head{height:126px;display:flex;flex-direction:column;justify-content:center;gap:7px;margin:0 0 14px;padding:0 14px;border-radius:20px;background:var(--card2);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);overflow:hidden}
+.head>div{display:flex;align-items:center;gap:8px;white-space:nowrap}
+.head .l1{height:36px}.head .l2{height:33px}.head .l3{height:24px;color:var(--soft);font-size:14.5px}
+.head h1{flex:1;font-family:Fraunces,Georgia,serif;font-size:29px;line-height:36px;margin:0;font-weight:600;overflow:hidden}
+.head .gochip{height:33px;padding:0 13px;overflow:hidden}
+.head .sunpill{flex:none;font-size:13px;padding:3px 9px;border-radius:12px;margin:0}
+.head .l3 span{overflow:hidden;text-overflow:ellipsis}
+.dline{display:flex;align-items:center;gap:6px;min-width:0;padding:0;border:0;background:none;height:24px;color:var(--w);font-weight:600}
+.dline svg{width:16px;height:16px;flex:none}
+.info{width:34px;height:34px;border-radius:17px;border:1px solid var(--line);background:var(--card);color:var(--soft);font-family:Fraunces,Georgia,serif;font-weight:600;font-size:17px;flex:none}
+#status{font-size:12.5px;color:var(--soft);margin:14px 6px 0;text-align:center}
 
 /* toggles */
-.layerbar{display:flex;gap:6px;margin:0 0 14px}
+.layerbar{display:flex;gap:6px;align-self:stretch}
 .tg{flex:1 1 0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:52px;padding:6px 2px;border-radius:14px;border:1px solid var(--line);background:var(--card);font-size:12px;font-weight:500;line-height:1.1;white-space:nowrap;overflow:hidden}
 .tg i{font-size:18px;line-height:1}
 .tg.on{background:var(--on);color:var(--onink);border-color:var(--on)}
@@ -79,13 +88,12 @@ a{color:var(--go)}
 /* dial */
 .ring{position:relative;width:100%;aspect-ratio:1;margin:0 auto}
 .ring svg{display:block;width:100%;height:100%}
-.mid{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.15;pointer-events:none;color:#D9E2EC}
-.mid .dt{position:relative;color:#fff;font-weight:600;font-size:34px}
+.mid{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.15;pointer-events:none;color:#18222F}
+.mid .dt{position:relative;font-weight:600;font-size:34px}
 .mid .dt u{position:absolute;right:100%;top:0;text-decoration:none;font-weight:500;font-size:.8em;margin-right:1px}
 .mid .dt i{position:absolute;left:100%;top:0;font-style:normal;font-weight:500;font-size:.62em;line-height:1.5;margin-left:1px}
-.mid .tm{font-size:15px;font-weight:500}
 [data-layers="2"] .mid .dt{font-size:26px}
-[data-layers="3"] .mid .dt{font-size:20px}[data-layers="3"] .mid .tm{font-size:12px}
+[data-layers="3"] .mid .dt{font-size:20px}
 .ring .rain{transform-box:view-box;transform-origin:75px 75px;animation:sweep .9s cubic-bezier(.2,.7,.2,1) both}
 @keyframes sweep{from{opacity:0;transform:rotate(-50deg)}to{opacity:1;transform:none}}
 .ring .now{transform-box:view-box;transform-origin:75px 75px;transform:rotate(var(--a));animation:hand 1.1s cubic-bezier(.3,.8,.2,1) both}
@@ -95,13 +103,14 @@ a{color:var(--go)}
 .clk{-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 
 /* hero */
-.hero{padding:16px;display:flex;flex-direction:column;align-items:center;gap:6px;margin-bottom:14px}
+.hero{padding:16px;display:flex;flex-direction:column;align-items:center;gap:8px;margin-bottom:14px}
+.story{align-self:stretch;font-size:14.5px;line-height:1.45;color:var(--soft)}.story b{display:block;font-size:15.5px;color:var(--ink);margin-bottom:3px}
 .hero .ring,.big .ring{max-width:270px}
 .ctop{align-self:stretch;display:flex;justify-content:space-between;align-items:center;gap:10px}
 .ctop b{display:block;font-size:17px}
 .ctop span{font-size:13px;color:var(--soft)}
 .ctop img{width:48px;height:48px;flex:none}
-.note{font-size:14px;color:var(--soft);text-align:center;min-height:2.9em;display:flex;align-items:center;justify-content:center}
+.note{font-size:14px;color:var(--soft);text-align:center;min-height:22px;display:flex;align-items:center;justify-content:center}
 .scrub .note{color:var(--ink)}
 .hours img,.pc img{filter:drop-shadow(0 1px 2px rgba(70,55,30,.28))}
 :root[data-theme=dark] .hours img,:root[data-theme=dark] .pc img{filter:none}
@@ -113,6 +122,28 @@ a{color:var(--go)}
 .gochip{display:inline-flex;align-items:center;gap:8px;background:var(--chip);color:var(--chipink);border-radius:20px;padding:7px 16px;font-weight:600;font-size:15px;text-align:left}
 .gochip.none{background:var(--card2);color:var(--soft);font-weight:500}
 .gochip .walk{width:13px;height:18px}
+.row .t .g .fine{color:var(--soft);font-weight:400;font-size:12px}
+.ring.focus g[data-ring]:not(.hot){animation:fade 2.6s ease both}
+@keyframes fade{0%,100%{opacity:1}12%,85%{opacity:.2}}
+.guide{text-align:center}
+.try .note{min-height:3em;font-size:13.5px}
+.tip{position:absolute;width:36px;height:36px;margin:-18px;border-radius:50%;background:var(--ink);opacity:.35;pointer-events:none}
+.danger{margin-top:9px;padding:11px;border-radius:14px;color:var(--ink);border:1px solid color-mix(in srgb,var(--w) 55%,transparent);background:color-mix(in srgb,var(--w) 12%,transparent);font-size:14px;line-height:1.35}
+.danger>div{display:flex;gap:9px;margin-bottom:8px}
+.danger svg{width:20px;height:20px;flex:none;color:var(--w)}.danger div b{display:block;font-size:15px;color:var(--w);margin:0 0 2px}
+.danger small{font-size:12.5px;color:var(--soft)}.danger a{color:var(--ink)}
+.row .t .dg{display:flex;align-items:center;gap:4px;color:var(--w);font-weight:600}.row .t .dg svg{width:13px;height:13px;flex:none}
+.guide .ring{max-width:240px;margin:6px auto 12px}
+.guide .txt{min-height:150px}
+.guide .skip{float:right;background:none;border:0;color:var(--soft);min-height:44px}
+.guide .skip[hidden]{display:block;visibility:hidden}
+.guide .steps{display:flex;gap:8px;justify-content:center;margin:0 0 14px}
+.guide .steps i{width:8px;height:8px;border-radius:4px;background:var(--soft);opacity:.4}
+.guide .steps i.on{background:var(--ink);opacity:1}
+dialog{max-height:calc(100% - 32px);overflow:auto}
+.key{margin:0 0 14px}.key b{display:block;font-size:15px;margin-bottom:5px}
+.key div{display:flex;gap:6px}.key span{flex:1;font-size:12px;color:var(--soft)}
+.key i{display:block;height:12px;border-radius:4px;margin-bottom:4px}
 .gotext{font-size:13.5px;color:var(--soft);text-align:center;max-width:320px}
 
 /* hours */
@@ -138,7 +169,7 @@ a{color:var(--go)}
 .row .t .g{color:var(--go);font-weight:600;display:flex;align-items:center;gap:5px}
 .row .t .g.none{color:var(--soft);font-weight:400}
 .row .t .g .walk{width:9px;height:13px}
-.row .sunpill{display:inline-block;margin-top:3px;padding:2px 7px;border-radius:9px;background:#F7DD92;color:#5C4210;font-size:11px;font-weight:600;line-height:1.3;white-space:nowrap}
+.sunpill{display:inline-block;margin-top:3px;padding:2px 7px;border-radius:9px;background:#F7DD92;color:#5C4210;font-size:11px;font-weight:600;line-height:1.3;white-space:nowrap}
 .row .hl{width:56px;text-align:right;font-size:14px;flex:none}
 .row .hl span{color:var(--soft)}
 .row .mini{width:42px;height:42px;flex:none}
@@ -153,36 +184,13 @@ a{color:var(--go)}
 .dchip .mini{width:32px;height:32px}
 .dchip span{color:var(--soft)}
 .dchip[aria-current="true"]{background:var(--card);border:1.5px solid var(--ink)}
-.dvibe{margin:0 0 14px;padding:12px 14px;border-radius:20px;background:var(--card2);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
-.dvibe h1{font-family:Fraunces,Georgia,serif;font-size:28px;line-height:1.15;margin:0 0 4px;font-weight:600}
-.dvibe b{display:block;font-size:16px;margin-bottom:2px}
-.dvibe p{margin:0;color:var(--soft);font-size:14.5px}
 .big{padding:16px;display:flex;flex-direction:column;align-items:center;gap:8px;margin-bottom:14px}
 .panel{padding:0 14px 14px;margin-bottom:14px}
 .panel h2{padding:12px 0 10px}
-.tiles.four{grid-template-columns:repeat(2,minmax(0,1fr))}
-.tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:12px}
-.tile{display:flex;flex-direction:column;align-items:flex-start;gap:1px;padding:9px 10px;border-radius:16px;text-align:left;background:var(--card);border:1px solid var(--line);opacity:.7}
-.tile.on{opacity:1;border:2px solid var(--c)}
-.tile .k{display:flex;align-items:center;gap:5px;font-size:12px;color:var(--soft)}
-.tile .k i{color:var(--c);font-size:15px}
-.tile b{font-size:16px;line-height:1.25}
-.tile small{font-size:11px;color:var(--soft);line-height:1.3}
-.icrow{position:relative;height:30px}
-.icrow img{position:absolute;top:0;width:28px;height:28px;transform:translateX(-50%)}
-#chart{width:100%;height:190px;display:block;touch-action:pan-y;cursor:crosshair;-webkit-user-select:none;user-select:none}
-.cap{font-size:12px;color:var(--soft);margin:10px 0 4px}
-.strip{position:relative;height:14px;border-radius:6px;overflow:hidden}
-.rtime{font-family:Fraunces,Georgia,serif;font-size:18px;font-weight:600;margin:8px 0 6px}
-.rgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-.ritem{display:flex;gap:8px;align-items:center;border-left:4px solid var(--c);padding:2px 0 2px 8px}
-.ritem i{font-size:20px;color:var(--c)}
-.ritem b{display:block;font-size:15px;line-height:1.2}
-.ritem span{display:block;font-size:12px;color:var(--soft)}
+#chart{width:100%;display:block;touch-action:pan-y;cursor:crosshair;-webkit-user-select:none;user-select:none}
 .small{font-size:12px;color:var(--soft);margin:6px 0 0}
-.dnav{display:flex;gap:10px}
-.dnav button{flex:1;padding:12px;border-radius:14px;border:1px solid var(--line);background:var(--card);font-size:14px}
-.dnav button:disabled{opacity:.35;cursor:default}
+#rowsPanel .small{text-align:center}
+#chart text{font-family:Inter,system-ui}
 .sunrow{display:flex;gap:10px;margin-bottom:12px}
 .sunrow div{flex:1;display:flex;align-items:center;gap:8px;font-size:13px;color:var(--soft)}
 .sunrow img{width:34px;height:34px}
@@ -231,9 +239,6 @@ dialog{border:0;border-radius:24px;padding:20px;max-width:440px;width:calc(100% 
 dialog::backdrop{background:rgba(20,25,35,.45)}
 dialog h2{font-family:Fraunces,Georgia,serif;margin:0 0 8px;font-size:24px}
 dialog p{margin:0 0 10px;font-size:15px}
-.legend{display:flex;flex-direction:column;gap:7px;font-size:14px;color:var(--soft);margin:12px 0 16px}
-.legend i{display:inline-block;width:30px;height:9px;border-radius:3px;margin-right:8px;vertical-align:middle}
-.legend .walk{margin:0 17px 0 9px;vertical-align:middle}
 .close{width:100%;min-height:46px;border-radius:14px;border:0;background:var(--on);color:var(--onink);font-weight:600}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
@@ -248,13 +253,12 @@ dialog p{margin:0 0 10px;font-size:15px}
 <div class="dots" id="dots" role="tablist" aria-label="Your places"></div>
 <div class="tools"><button type="button" class="round" id="themeBtn" aria-label="Switch light or dark"><i class="ti ti-moon" aria-hidden="true"></i></button><button type="button" class="round" id="listBtn" aria-label="Your places"><i class="ti ti-list" aria-hidden="true"></i></button></div>
 </div>
-<div class="head"><div style="flex:1"><h1 id="headline">Good Hours</h1><p id="subline"></p></div><button type="button" class="info" id="howBtn" aria-label="How to read the dials">i</button></div>
-<div id="status">Loading forecast…</div>
-<div class="layerbar" id="layerbar"></div>
+<div id="topHome"></div>
 <div id="today"></div>
 <div class="card hours" id="hours" aria-label="Next hours"></div>
 <div class="card days" id="days"><h2>NEXT DAYS</h2><div id="rows"></div></div>
-<p class="foot">Forecast from <a href="https://open-meteo.com/">Open-Meteo</a>. Good Hours v1</p>
+<div id="status">Loading forecast…</div>
+<p class="foot" style="margin-top:2px">Forecast from <a href="https://open-meteo.com/">Open-Meteo</a>. Good Hours v1</p>
 </section>
 
 <section id="dash" hidden>
@@ -264,7 +268,6 @@ dialog p{margin:0 0 10px;font-size:15px}
 </div>
 <div class="wk" id="dayStrip" role="tablist" aria-label="Choose a day"></div>
 <div id="dashBody"></div>
-<div class="dnav" id="dayNav"></div>
 </section>
 
 <section id="places" hidden>
@@ -282,12 +285,28 @@ dialog p{margin:0 0 10px;font-size:15px}
 </main>
 
 <dialog id="how" aria-labelledby="howT">
-<h2 id="howT">How to read a dial</h2>
-<p>Each day is one dial of 24 hours. Noon is at the top, 6 in the evening on the right, midnight at the bottom and 6 in the morning on the left.</p>
-<p>The lighter slice in the middle is daylight, the dark part is night. Each toggle you switch on adds a ring around it.</p>
-<div class="legend" id="legend"></div>
-<p>Hold and slide around a dial to see any hour. Tap a day for the full picture.</p>
+<h2 id="howT">How to read the dial</h2>
+<div class="clk try" id="howTry" data-i="0"><div class="ring" id="howRing" style="max-width:230px" aria-hidden="true"></div><div class="note"></div></div>
+<p><b>Hold to see any hour.</b> Hold your finger on the dial and slide around it. Try it here.</p>
+<p>The circle is 24 hours, with noon at the top. From outside to inside you see the green arc, then rain, sun and wind here. In the middle, the light slice is daylight and the stars are night.</p>
+<div id="legend"></div>
+<p>Striped rain means a small chance. When the whole day is much the same, the arc has one shade of green.</p>
 <button type="button" class="close" id="howClose">Got it</button>
+</dialog>
+
+<dialog id="warn" aria-labelledby="wT">
+<h2 id="wT">Take care</h2>
+<p id="wDay" style="color:var(--soft)"></p>
+<div id="wBody"></div>
+<button type="button" class="close" id="wClose" style="margin-top:14px">Done</button>
+</dialog>
+
+<dialog id="guide" class="guide" aria-labelledby="gT">
+<button type="button" class="skip" id="gSkip">Skip</button><div style="clear:both"></div>
+<div class="clk try" id="gTry" data-i="0"><div class="ring" id="gRing" aria-hidden="true"></div><div class="note"></div></div>
+<div class="txt" aria-live="polite"><h2 id="gT"></h2><p id="gP"></p></div>
+<div class="steps" id="gSteps" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+<button type="button" class="close" id="gNext">Next</button>
 </dialog>
 
 <script>
@@ -342,8 +361,10 @@ function compass(d){return ["north","northeast","east","southeast","south","sout
 function sunShade(r){r=Math.max(0,Math.min(1,r));const g=[168,156,138],p=[247,221,146],y=[226,168,71];const [a,z,t]=r<.5?[g,p,r/.5]:[p,y,(r-.5)/.5];return `rgb(${a.map((v,i)=>Math.round(v+(z[i]-v)*t)).join(",")})`}
 function airCol(a){const st=[[0,[150,214,190]],[20,[110,196,150]],[40,[238,200,70]],[60,[236,132,52]],[80,[208,60,60]],[100,[118,22,72]]];if(a<=0)return `rgb(${st[0][1].join(",")})`;for(let i=1;i<st.length;i++){if(a<=st[i][0]){const [a0,c0]=st[i-1],[a1,c1]=st[i],t=(a-a0)/(a1-a0);return `rgb(${c0.map((v,j)=>Math.round(v+(c1[j]-v)*t)).join(",")})`}}return `rgb(${st[5][1].join(",")})`}
 function airWord(a){return a<20?"good":a<40?"fair":a<60?"moderate":a<80?"poor":a<100?"very poor":"extremely poor"}
-function windCol(k){if(k<5)return "var(--track)";const t=Math.sqrt(Math.min(1,Math.max(0,(k-5)/70))),a=[205,214,224],z=[52,66,88];return `rgb(${a.map((v,i)=>Math.round(v+(z[i]-v)*t)).join(",")})`}
-function rainShade(mm){const t=Math.min(1,Math.sqrt(mm/4)),a=[176,206,232],z=[30,70,126];return `rgb(${a.map((v,i)=>Math.round(v+(z[i]-v)*t)).join(",")})`}
+/* clear steps, not a fade. Strong gusts count even when the average speed is modest */
+const blow=x=>Math.max(x.wind,(x.gust||0)*2/3);
+function windCol(k){return `var(--wind${k>=50?3:k>=35?2:k>=20?1:0})`}
+function rainShade(mm){return `var(--rain${mm>=4?2:mm>=1?1:0})`}
 function hourText(x,night){
   const parts=[];
   if(layers.includes("rain")){
@@ -417,8 +438,8 @@ function seg(t0,t1,r,stroke,w,dashed,C){
   C=C||[cx,cy];
   if(t0<12&&t1>12)return seg(t0,12,r,stroke,w,dashed,C)+seg(12,t1,r,stroke,w,dashed,C);
   const Cr=2*Math.PI*r,p0=(t0+12)%24,a=(p0/24)*Cr,L=Math.max((t1-t0)/24*Cr,1.5);
-  let da;if(!dashed)da=`0 ${a} ${L} ${Cr*2}`;else{const p=[0,a];for(let u=0;u<L;u+=6)p.push(Math.min(3,L-u),3);p.push(0,Cr*2);da=p.join(" ")}
-  return `<circle cx="${C[0]}" cy="${C[1]}" r="${r}" fill="none" stroke="${stroke}" stroke-width="${w}" stroke-dasharray="${da}" transform="rotate(-90 ${C[0]} ${C[1]})"/>`;
+  let da,turn=-90;if(!dashed){da=`${L} ${Cr*2}`;turn+=p0*15}else{const p=[0,a];for(let u=0;u<L;u+=6)p.push(Math.min(3,L-u),3);p.push(0,Cr*2);da=p.join(" ")}
+  return `<circle cx="${C[0]}" cy="${C[1]}" r="${r}" fill="none" stroke="${stroke}" stroke-width="${w}" stroke-dasharray="${da}" transform="rotate(${turn} ${C[0]} ${C[1]})"/>`;
 }
 function clip(s0,e0){const a=Math.max(s0,0),e=Math.min(e0,24);return e>a?[a,e]:null}
 let showBest=store.get("rr-best");if(showBest==null)showBest=true;
@@ -434,7 +455,7 @@ function scoreHours(d){
     const sl=d.slots.find(y=>y.k===k),x=d.full.find(y=>y.h===k);if(!sl||!x)continue;
     const r=sl.r,wet=r.mm>=MINMM&&r.p>=LIKELY;
     if(x.aqi!=null&&k>=fromHour(d)){airN++;if(x.aqi>=60)poorN++}
-    if(wet||x.wind>=50||x.code>=95||r.code>=95||(x.aqi!=null&&x.aqi>=60)){sc.push(null);continue}
+    if(wet||x.wind>=50||x.code>=95||r.code>=95||(x.aqi!=null&&x.aqi>=60)||dangerous(x)||dangerous(r)){sc.push(null);continue}
     let v=1+Math.min(1,r.sunS/3600)*2;
     if(r.mm>=MINMM)v-=1;if(x.wind>=35)v-=1.5;else if(x.wind>=20)v-=.5;if(x.feels<=0)v-=.5;
     if(x.aqi!=null&&x.aqi>=40)v-=.3;
@@ -442,6 +463,27 @@ function scoreHours(d){
   }
   return {sc,airBlocked:poorN>0&&poorN*2>=airN,ss};
 }
+/* never advise going out in these, whatever the average wind says */
+const icy=x=>x.mm>=MINMM&&[56,57,66,67].includes(x.code);
+const dangerous=x=>(x.gust||0)>=75||icy(x)||x.feels>=38||x.feels<=-20;
+/* dangers in the hours still ahead, worst first. From our own forecast, not official. Same as Day.dangers in the app */
+function dangers(d){
+  const slots=d.slots.filter(o=>d.di!==0||o.k>=pnow().getHours()),out=[],R=slots.map(o=>o.r),wet=x=>x.mm>=MINMM&&x.p>=LIKELY;
+  const add=(title,tip,severe,hit,lead)=>{const l=slots.filter(o=>hit(o.r));if(l.length)out.push({title,text:`${lead} between ${l[0].k} and ${l[l.length-1].k+1}. ${tip}`,when:`${l[0].k} to ${l[l.length-1].k+1}`,severe})};
+  const top=Math.max(0,...R.map(x=>x.gust||0)),pour=Math.max(0,...R.filter(wet).map(x=>x.mm)),hail=R.some(x=>x.code>=96),snow=R.filter(x=>x.p>=50).reduce((a,x)=>a+x.snowCm,0),hot=Math.max(...R.map(x=>x.feels)),cold=Math.min(...R.map(x=>x.feels));
+  add(top>=100?"Severe storm":"Dangerous wind",top>=100?"Stay inside.":"Stay away from trees and secure loose things.",top>=100,x=>(x.gust||0)>=75,`Gusts up to ${r0(top)} km/h`);
+  add("Thunderstorm","Go inside when you hear thunder.",false,x=>x.code>=95,hail?"Thunder and hail are possible":"Thunder is possible");
+  add("Icy rain","Roads and paths can be very slippery.",true,x=>icy(x)&&wet(x),"Rain can freeze on the ground");
+  add("Very heavy rain","Streets can flood.",pour>=25,x=>wet(x)&&x.mm>=10,`Up to ${r0(pour)} mm in an hour`);
+  if(snow>=5)add("Heavy snow","Travel only if you have to.",snow>=20,x=>x.p>=50&&x.snowCm>0,`About ${r0(snow)} cm of snow`);
+  add("Extreme heat","Stay in the shade and drink water.",hot>=43,x=>x.feels>=38,`It feels like ${r0(hot)}°`);
+  add("Extreme cold","Cover your skin and keep it short.",cold<=-30,x=>x.feels<=-20,`It feels like ${r0(cold)}°`);
+  return [...out.filter(x=>x.severe),...out.filter(x=>!x.severe)];
+}
+const SIGN='<svg viewBox="0 0 24 24" role="img" aria-label="Warning"><path fill="currentColor" fill-rule="evenodd" d="M10.3 3.4 1.9 18a2 2 0 0 0 1.7 3h16.8a2 2 0 0 0 1.7-3L13.7 3.4a2 2 0 0 0-3.4 0zM11 9h2v5h-2zm0 7h2v2h-2z"/></svg>';
+const warnCol=x=>x.severe?"var(--severe)":"var(--warn)";
+function dangerBox(d){const l=dangers(d);return l.length?`<div class="danger" style="--w:${warnCol(l[0])}">${l.map(x=>`<div style="--w:${warnCol(x)}">${SIGN}<span><b>${x.title}</b>${x.text}</span></div>`).join("")}<small>From the forecast. <a href="https://meteoalarm.org" target="_blank" rel="noopener">See official warnings in Europe</a></small></div>`:""}
+function dangerLine(d){const x=dangers(d)[0];return x?`<div class="dg" style="--w:${warnCol(x)}">${SIGN}${x.title}</div>`:""}
 /* how strong a good hour is: 3 sunny, 2 good, 1 just okay */
 function hourLevel(o){
   let l=o.v>=1.8?3:o.v>=1.2?2:1;
@@ -480,10 +522,29 @@ function noGood(d,s){
   if(wind>=35)return {head:"A windy day",sub:"Keep walks short and stay out of the wind where you can.",chip:"Windy. Keep walks short."};
   return {head:"Keep it short today",sub:"There is no long stretch of good weather, but a short walk is fine.",chip:"A short walk is fine."};
 }
-/* the green arc, split where its strength changes */
-function goParts(runs,sc){
+/* what each element adds to an hour: sun, rain, wind, air. Higher is better */
+const pulls=o=>[2*Math.min(1,o.r.sunS/3600),-(o.r.p/100+(o.r.mm>=MINMM?.5:0)),-Math.max(0,(blow(o.x)-10)/20),-Math.max(0,((o.x.aqi==null?-1:o.x.aqi)-20)/40)];
+/* the best hours, and the wider fine stretch when part of the day is clearly better. The whole day counts, also passed hours. Same as Day.plan in the app */
+function planHours(runs){
+  const good=runs.flatMap(r=>r.items),q={};good.forEach(o=>q[o.k]=pulls(o).reduce((a,v)=>a+v,0));
+  const pairs=good.filter(o=>q[o.k+1]!==undefined).map(o=>(q[o.k]+q[o.k+1])/2);if(!pairs.length)return null;
+  const top=Math.max(...pairs),groups=[];
+  good.forEach(({k})=>{if(q[k]<top-.6)return;const g=groups[groups.length-1];
+    if(g&&(g.e===k||(g.e===k-1&&q[k-1]!==undefined&&q[k-1]>=top-1.2)))g.e=k+1;else groups.push({s:k,e:k+1})});
+  const best=groups.filter(g=>g.e-g.s>=2).sort((a,b)=>(b.e-b.s)-(a.e-a.s)||a.s-b.s).slice(0,2).sort((a,b)=>a.s-b.s);
+  const isIn=o=>best.some(g=>o.k>=g.s&&o.k<g.e),inside=good.filter(isIn),rest=good.filter(o=>!isIn(o));
+  if(!inside.length||rest.length<2)return null;
+  const mean=(l,i)=>l.reduce((a,o)=>a+pulls(o)[i],0)/l.length,gaps=[0,1,2,3].map(i=>mean(inside,i)-mean(rest,i));
+  if(gaps.reduce((a,v)=>a+v,0)<.8)return null;
+  const fine=runs.filter(r=>!best.some(g=>g.s===r.s&&g.e===r.e)).sort((a,b)=>b.sum-a.sum).slice(0,2).sort((a,b)=>a.s-b.s).map(r=>({s:r.s,e:r.e}));
+  return {best,fine,reason:gaps.indexOf(Math.max(...gaps))};
+}
+const spoken=l=>l.map(r=>`${r.s} to ${r.e}`).join(" and ");
+/* green arc: on a split day 3 is best and 1 is fine, otherwise one shade shows the day's strength */
+function goParts(runs,plan){
+  if(!plan){const l=runs.flatMap(r=>r.items).map(hourLevel),shade=Math.floor(l.reduce((a,v)=>a+v,0)/l.length+.5);return runs.map(r=>({s:r.s,e:r.e,l:shade}))}
   const out=[];
-  runs.forEach(r=>{for(let k=r.s;k<r.e;k++){const o=sc.find(y=>y&&y.k===k),l=o?hourLevel(o):1,p=out[out.length-1];
+  runs.forEach(r=>{for(let k=r.s;k<r.e;k++){const l=plan.best.some(g=>k>=g.s&&k<g.e)?3:1,p=out[out.length-1];
     if(p&&p.e===k&&p.l===l)p.e=k+1;else out.push({s:k,e:k+1,l})}});
   return out;
 }
@@ -494,20 +555,31 @@ function bestOut(d){
   /* every stretch of consecutive good hours counts, so the arc matches the "good hours" count */
   const runs=[];
   sc.forEach(o=>{if(!o||o.v<.5)return;const r=runs[runs.length-1];if(r&&r.e===o.k){r.e=o.k+1;r.items.push(o);r.sum+=o.v}else runs.push({s:o.k,e:o.k+1,items:[o],sum:o.v})});
-  let best=null;const from=fromHour(d);
+  let best=null,plan=null;const from=fromHour(d);
   if(runs.length){
-    const top=runs.slice().sort((a,b)=>b.sum-a.sum).slice(0,2).sort((a,b)=>a.s-b.s);
-    best={s:top[0].s,e:top[0].e,runs:top,all:runs,items:top.flatMap(r=>r.items).filter(o=>o.k>=from),past:d.di===0&&(dayOver(d)||!runs.some(r=>r.e>from))};
+    plan=planHours(runs);
+    best={runs:plan?plan.best:runs.slice().sort((a,b)=>b.sum-a.sum).slice(0,2).sort((a,b)=>a.s-b.s),all:runs};
   }else{
-    const ahead=sc.filter(o=>!o||o.k>=from);
-    for(let i=0;i<ahead.length;i++){if(!ahead[i])continue;let sum=0;
-      for(let L=1;L<=3&&i+L-1<ahead.length&&ahead[i+L-1];L++){sum+=ahead[i+L-1].v;const val=sum/L+L*.8;if(!best||val>best.val)best={s:ahead[i].k,e:ahead[i].k+L,val,items:ahead.slice(i,i+L)}}}
+    for(let i=0;i<sc.length;i++){if(!sc[i])continue;let sum=0;
+      for(let L=1;L<=3&&i+L-1<sc.length&&sc[i+L-1];L++){sum+=sc[i+L-1].v;const val=sum/L+L*.8;if(!best||val>best.val)best={val,s:sc[i].k,e:sc[i].k+L}}}
     if(best)best.runs=[{s:best.s,e:best.e}];
   }
   if(!best){const n=noGood(d,s);return d._best={none:true,short:n.head,text:n.chip}}
-  const out={s:best.s,e:best.e,past:!!best.past,runs:best.runs.map(r=>({s:r.s,e:r.e})),parts:goParts(best.all||best.runs,sc),short:best.runs.map(r=>`${r.s} to ${r.e}`).join(" and "),text:""};
-  if(out.past||!best.items.length)return d._best=out;
-  const it=best.items,feels=Math.min(...it.map(o=>o.x.feels)),wind=Math.max(...it.map(o=>o.x.wind)),maybe=it.some(o=>o.r.mm>=MINMM);
+  const over=dayOver(d),last=best.runs[best.runs.length-1].e,today=d.di===0;
+  const past=today&&(over||!(best.all||best.runs).some(r=>r.e>from)),bestPast=today&&(over||last<=from);
+  const out={past,bestPast,runs:best.runs.map(r=>({s:r.s,e:r.e})),parts:best.all?goParts(best.all,plan):best.runs.map(r=>({s:r.s,e:r.e,l:1})),short:spoken(best.runs),fine:plan?spoken(plan.fine):"",note:"",why:"",fineNote:"",reason:plan?plan.reason:null,text:""};
+  out.label=(best.all?"Best hours ":"Best window ")+(bestPast?(best.all?"were ":"was "):"")+out.short;
+  if(plan){
+    out.note=[["The sun is out most then.","The sun was out most then."],["Rain is least likely then.","Rain was least likely then."],["The wind is calmest then.","The wind was calmest then."],["The air is cleanest then.","The air was cleanest then."]][plan.reason][bestPast?1:0];
+    out.why=out.note;
+    if(plan.fine.length)out.fineNote=`${out.fine} ${plan.fine.length>1?(past?"were":"are"):(past?"was":"is")} fine too.`;
+    out.note=(out.why+" "+out.fineNote).trim();
+  }
+  /* advice is for the best hours. Once they have passed it is for the fine hours that are left */
+  const left=sc.filter(o=>o&&o.k>=from),inBest=left.filter(o=>best.runs.some(r=>o.k>=r.s&&o.k<r.e));
+  const it=inBest.length?inBest:left.filter(o=>o.v>=.5);
+  if(past||!it.length)return d._best=out;
+  const feels=Math.min(...it.map(o=>o.x.feels)),wind=Math.max(...it.map(o=>o.x.wind)),maybe=it.some(o=>o.r.mm>=MINMM);
   const tips=[];
   if(feels<=2)tips.push("wrap up warm");else if(feels<=10)tips.push("bring a warm jacket");
   if(wind>=30)tips.push("expect some wind");
@@ -537,37 +609,28 @@ function layerSegs(d,key,r,w){
     return o;
   }
   if(key==="air"){for(let k=0;k<24;k++){const x=d.full.find(y=>y.h===k);if(!x||x.aqi==null)continue;o+=seg(k,k+1,r,airCol(x.aqi),w,false)}return o}
-  for(let k=0;k<24;k++){const x=d.full.find(y=>y.h===k);if(!x||x.wind<5)continue;o+=seg(k,k+1,r,windCol(x.wind),w,false)}
+  for(let k=0;k<24;k++){const x=d.full.find(y=>y.h===k);if(!x||blow(x)<5)continue;o+=seg(k,k+1,r,windCol(blow(x)),w,false)}
   return o;
 }
-function disc(d,dr,C){
-  C=C||[cx,cy];
-  let o=`<circle cx="${C[0]}" cy="${C[1]}" r="${dr}" fill="var(--nightc)"/>`;
-  const sr=frac(d.sunrise),ss=frac(d.sunset);
-  if(sr!=null&&ss!=null&&ss>sr){const a0=ang(sr),a1=ang(ss),big=(ss-sr)>12?1:0;
-    o+=`<path d="M${C[0]} ${C[1]}L${C[0]+dr*Math.cos(a0)} ${C[1]+dr*Math.sin(a0)}A${dr} ${dr} 0 ${big} 1 ${C[0]+dr*Math.cos(a1)} ${C[1]+dr*Math.sin(a1)}Z" fill="var(--dayc)"/>`}
-  return o;
-}
-function dayNightMarks(d,dr){
-  const sr=frac(d.sunrise),ss=frac(d.sunset);if(sr==null||ss==null||ss<=sr)return "";
-  const a0=ang(sr),a1=ang(ss),am=ang((sr+ss)/2),an=ang(((sr+ss)/2+12)%24);
-  const gp=(a,k)=>[cx+dr*k*Math.cos(a),cy+dr*k*Math.sin(a)];
-  const [sx,sy]=gp(am,.6),[mx,my]=gp(an,.6);
-  const sun=`<g transform="translate(${sx.toFixed(1)} ${sy.toFixed(1)})" fill="none" stroke="var(--dayg)" stroke-width="1.1" stroke-linecap="round"><circle r="2.6" fill="var(--dayg)"/>${[0,45,90,135,180,225,270,315].map(a=>`<line x1="${(4.2*Math.cos(a*Math.PI/180)).toFixed(2)}" y1="${(4.2*Math.sin(a*Math.PI/180)).toFixed(2)}" x2="${(5.6*Math.cos(a*Math.PI/180)).toFixed(2)}" y2="${(5.6*Math.sin(a*Math.PI/180)).toFixed(2)}"/>`).join("")}</g>`;
-  const moon=`<g transform="translate(${mx.toFixed(1)} ${my.toFixed(1)})" ><path d="M1.6 -4.6A4.8 4.8 0 1 0 4.8 1.6A3.7 3.7 0 0 1 1.6 -4.6Z" fill="var(--nightg)"/></g>`;
-  const lab=(t,a,anchor)=>{const [x,y]=gp(a,.8);return `<text x="${x.toFixed(1)}" y="${(y+1.6).toFixed(1)}" font-size="5.2" fill="#fff" fill-opacity=".8" text-anchor="${anchor}" font-weight="500">${clockTime(t)}</text>`};
-  const edge=a=>{const [x1,y1]=gp(a,.9),[x2,y2]=gp(a,1);return `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="#fff" stroke-opacity=".55" stroke-width="1.2" stroke-linecap="round"/>`};
-  return sun+moon;
+/* day and night: a plain day slice, a few stars in the night, and a lighter inner circle that keeps the temperature readable. Blues only, so nothing looks like sun */
+function disc(d,dr,C,core){
+  C=C||[cx,cy];const sr=frac(d.sunrise),ss=frac(d.sunset),lit=sr!=null&&ss!=null&&ss>sr;
+  const pie=(r,n,y)=>{let o=`<circle cx="${C[0]}" cy="${C[1]}" r="${r}" fill="var(--${n})"/>`;
+    if(lit){const a0=ang(sr),a1=ang(ss);o+=`<path d="M${C[0]} ${C[1]}L${C[0]+r*Math.cos(a0)} ${C[1]+r*Math.sin(a0)}A${r} ${r} 0 ${ss-sr>12?1:0} 1 ${C[0]+r*Math.cos(a1)} ${C[1]+r*Math.sin(a1)}Z" fill="var(--${y})"/>`}return o};
+  let o=pie(dr,"nightc","dayc");if(!core)return o;
+  const night=lit?24-(ss-sr):24;
+  if(night>=3)[[.2,.5,1.1],[.52,.66,.8],[.83,.4,.95]].forEach(([t,out,s])=>{const a=ang((lit?ss:12)+night*t),r=core+(dr-core)*out;o+=`<circle cx="${(C[0]+r*Math.cos(a)).toFixed(2)}" cy="${(C[1]+r*Math.sin(a)).toFixed(2)}" r="${s}" fill="#C8D6E4"/>`});
+  return o+pie(core,"coren","cored");
 }
 function clockSvg(d){
   let body="";const act=LAYERS.map(l=>l[0]).filter(k=>layers.includes(k));let r=R,w=W;
-  act.forEach((key,idx)=>{if(idx>0){r=r-w/2-3-3;w=6}
-    body+=`<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="var(--track)" stroke-width="${w}"/>`;body+=layerSegs(d,key,r,w)});
-  const dr=r-w/2-1.5;
+  act.forEach((key,idx)=>{if(idx>0){r=r-w/2-4.5;w=6}
+    body+=`<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="var(--track)" stroke-width="${w}"/>`;body+=`<g data-ring="${key}">${layerSegs(d,key,r,w)}</g>`});
+  const dr=r-w/2-1.5,tNow=d.di===0?(d.full.find(y=>y.h===pnow().getHours())||{}).t??d.tmax:d.tmax,three=act.length===3,core=(three?15:18.5)+(tNow<-9.5?(three?1:2):0);
   let now="";
   if(d.di===0){const t=pnow(),h=t.getHours()+t.getMinutes()/60;now=`<g class="now" style="--a:${(((h+12)%24)/24*360).toFixed(1)}deg"><line x1="${cx}" y1="${cy-dr+2}" x2="${cx}" y2="${cy-EDGE-2}" stroke="var(--ink)" stroke-width="3" stroke-linecap="round"/><line x1="${cx}" y1="${cy-dr+2}" x2="${cx}" y2="${cy-dr-2}" stroke="#fff" stroke-width="3" stroke-linecap="round"/></g>`}
   let go="";if(showBest){const bw=bestOut(d);if(bw&&!bw.none){bw.parts.forEach(r=>{const c=clip(r.s,r.e);if(c)go+=seg(c[0],c[1],EDGE,`var(--go${r.l})`,3.5,false).replace(/<circle /g,"<circle stroke-linecap=\"round\" ")})}}
-  return `<svg viewBox="0 0 ${S} ${S}" data-in="${dr.toFixed(1)}" aria-hidden="true">${TICKS}${disc(d,dr)}${dayNightMarks(d,dr)}<g class="rain">${body}</g>${go}${now}
+  return `<svg viewBox="0 0 ${S} ${S}" data-in="${dr.toFixed(1)}" data-core="${core}" aria-hidden="true">${TICKS}${disc(d,dr,null,core)}<g class="rain">${body}</g><g data-ring="best">${go}</g>${now}
 <line class="mk2" visibility="hidden" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/><line class="mk" visibility="hidden" stroke="var(--ink)" stroke-width="2.5" stroke-linecap="round"/></svg>`;
 }
 function miniSvg(d){
@@ -587,38 +650,81 @@ function layerBar(){
   `<button type="button" class="tg gob${showBest?" on":""}" data-best="1" aria-pressed="${showBest}"><span class="walk" aria-hidden="true"></span>Go out</button>`;
 }
 function legendHtml(){
-  let o='<span><i style="background:var(--dayc)"></i>daylight</span><span><i style="background:var(--nightc)"></i>night</span>';
-  o+='<span><i style="width:30px;background:linear-gradient(to right,rgb(176,206,232),rgb(30,70,126))"></i>light to heavy rain</span><span><i style="background:repeating-linear-gradient(to right,rgb(120,160,210) 0 3px,transparent 3px 6px)"></i>unlikely rain</span>';
-  o+='<span><i style="background:#fff;border:1px solid rgba(100,120,155,.8)"></i>snow</span>';
-  o+='<span><i style="background:linear-gradient(to right,rgb(168,156,138),rgb(247,221,146),rgb(226,168,71))"></i>gloomy to full sun</span>';
-  o+='<span><i style="background:linear-gradient(to right,rgb(205,214,224),rgb(52,66,88))"></i>light to strong wind</span>';
-  o+='<span><i style="background:linear-gradient(to right,rgb(110,196,150),rgb(238,200,70),rgb(236,132,52),rgb(118,22,72))"></i>good to poor air (about 5 days ahead)</span>';
-  o+='<span><i style="background:var(--go3);height:4px"></i>best hours, with sun</span><span><i style="background:var(--go2);height:4px"></i>good hours</span><span><i style="background:var(--go1);height:4px"></i>okay for going out</span>';
-  return o;
+  const row=(n,l)=>`<div class="key"><b>${n}</b><div>${l.map(([c,t])=>`<span><i style="background:${c}"></i>${t}</span>`).join("")}</div></div>`;
+  return row("Going out",[["var(--go3)","Best"],["var(--go1)","Fine"]])+
+    row("Rain",[["var(--rain0)","Light"],["var(--rain1)","Normal"],["var(--rain2)","Heavy"]])+
+    row("Sun",[[sunShade(0),"Cloud"],[sunShade(.5),"Some sun"],[sunShade(1),"Full sun"]])+
+    row("Wind",[["var(--wind0)","Calm"],["var(--wind1)","Breezy"],["var(--wind2)","Windy"],["var(--wind3)","Very strong"]])+
+    row("Air",[[airCol(20),"Good"],[airCol(40),"Moderate"],[airCol(80),"Poor"]]);
+}
+/* draws a dial with other rings than the ones chosen on screen */
+function demoDial(d,ls,best){const a=layers,b=showBest;layers=ls;showBest=best;const o=clockSvg(d)+`<div class="mid">${midDefault(d)}</div>`;layers=a;showBest=b;return o}
+/* first visit: build the dial in four steps with today's real weather */
+const STEPS=[["This is your day","The circle is 24 hours. Noon is at the top and midnight is at the bottom. The light slice is daylight and the stars are night.",[],false],
+  ["Each ring is one kind of weather","The outer ring is rain and the inner ring is sun. A deeper color means more of it. You can add wind and air with the buttons.",["rain","sun"],false],
+  ["Green means go out","Dark green marks the best hours. Pale green hours are fine too. The app looks at sun, rain, wind and air together.",["rain","sun"],true],
+  ["Hold to see any hour","Hold your finger on the dial and slide around it. You see the weather and temperature of that hour. Try it here.",["rain","sun"],true]];
+let gStep=0;
+/* a fingertip shows the movement until the person touches the dial */
+let sweepT=null;
+function sweep(el){
+  stopSweep();const ring=el.querySelector(".ring");if(matchMedia("(prefers-reduced-motion:reduce)").matches)return;
+  const path=[9,10,11,12,13,14,15,16,17,16,15,14,13,12,11,10];let i=0;const tip=document.createElement("div");tip.className="tip";ring.appendChild(tip);
+  const go=()=>{const a=ang(path[i++%path.length]+.01),r=ring.getBoundingClientRect(),q=R/S*r.width,x=r.width/2+q*Math.cos(a),y=r.height/2+q*Math.sin(a);tip.style.left=x+"px";tip.style.top=y+"px";showTime(el,{clientX:r.left+x,clientY:r.top+y})};
+  go();sweepT={t:setInterval(go,650),el,tip};
+}
+function stopSweep(){if(!sweepT)return;clearInterval(sweepT.t);sweepT.tip.remove();if(sweepT.tip.isConnected||sweepT.el.querySelector(".mk"))endScrub(sweepT.el);sweepT=null}
+["gTry","howTry"].forEach(id=>["pointerdown","touchstart"].forEach(t=>$(id).addEventListener(t,stopSweep,{passive:true,capture:true})));
+["guide","how"].forEach(id=>$(id).addEventListener("close",stopSweep));
+function drawGuide(){stopSweep();const [t,x,l,b]=STEPS[gStep];$("gT").textContent=t;$("gP").textContent=x;$("gRing").innerHTML=demoDial(days[0],l,b);$("gSkip").hidden=gStep===3;$("gNext").textContent=gStep===3?"Show my day":"Next";[...$("gSteps").children].forEach((e,i)=>e.classList.toggle("on",i===gStep));$("gTry").querySelector(".note").textContent="";if(gStep===3)sweep($("gTry"))}
+const endGuide=()=>{store.set("gh-guided",true);$("guide").close()};
+function maybeGuide(){if(store.get("gh-guided")||!days.length||$("home").hidden||$("guide").open)return;gStep=0;$("guide").showModal();drawGuide()}
+$("gNext").addEventListener("click",()=>{if(gStep===3)endGuide();else{gStep++;drawGuide()}});
+$("gSkip").addEventListener("click",endGuide);
+$("guide").addEventListener("close",()=>store.set("gh-guided",true));
+function bindTry(){bindScrub($("gTry"),false);bindScrub($("howTry"),false)}
+/* fade the other rings for a moment and say what this one shows */
+const RINGTEXT={rain:"Rain ring. A deeper color means heavier rain.",sun:"Sun ring. Gold is full sun, grey is cloud.",wind:"Wind ring. A deeper color means harder wind.",air:"Air ring. Green is clean air, red is poor air.",best:"Green arc. Dark green is the best time to go out."};
+let expT=null;
+function explain(key){
+  clearTimeout(expT);const els=[...document.querySelectorAll(".clk:not(.try)")];
+  els.forEach(el=>{const ring=el.querySelector(".ring"),g=ring.querySelector(`[data-ring="${key}"]`);if(!g)return;g.classList.add("hot");ring.classList.add("focus");el.querySelector(".note").textContent=RINGTEXT[key]});
+  expT=setTimeout(()=>els.forEach(el=>{if(!el.isConnected)return;el.querySelector(".ring").classList.remove("focus");el.querySelectorAll(".hot").forEach(g=>g.classList.remove("hot"));if(!el.classList.contains("scrub"))el.querySelector(".note").innerHTML=noteHtml(days[+el.dataset.i])}),2600);
 }
 function applyLayers(){document.body.dataset.layers=Math.max(0,layers.length-1);document.querySelectorAll(".layerbar").forEach(e=>e.innerHTML=layerBar())}
 function fmtSunShort(sec){if(!sec||sec<1800)return "no sun";const h=sec/3600;return (h<10&&h%1>=0.25&&h%1<0.75?Math.floor(h)+".5":String(r0(h)))+"h sun"}
 function sunPill(sec){if(!sec||sec<1800)return "";const t=sec<3600?r0(sec/60)+"m":fmtSunShort(sec).replace(" sun","");return `<span class="sunpill">${t} sun</span>`}
 function noteHtml(d){if(d.pk==="snow"&&d.snowCm>=0.5)return esc(d.note)+`, about ${d.snowCm<2?d.snowCm.toFixed(1):r0(d.snowCm)} cm`;return esc(d.note)+(d.total>=0.5?`, about ${d.total<2?d.total.toFixed(1):r0(d.total)} mm`:"")}
-function goChip(d){
-  if(!showBest)return "";const b=bestOut(d);if(!b)return "";
-  if(b.none)return `<div class="gochip none"><i class="ti ti-home" aria-hidden="true"></i>${esc(b.text)}</div>`;
-  return `<div class="gochip"><span class="walk" aria-hidden="true"></span>Best hours ${b.past?"were ":""}${esc(b.short)}</div>${b.text?`<div class="gotext">${esc(b.text)}</div>`:""}`;
+/* same height whatever the weather, so the dial never moves. Longer text goes under the dial */
+let failed="";
+function topCard(d,title,home){
+  const b=bestOut(d),w=dangers(d),none=!b||b.none;
+  const l2=(showBest?`<div class="gochip${none?" none":""}">${none?'<i class="ti ti-home" aria-hidden="true"></i>':'<span class="walk" aria-hidden="true"></span>'}<span data-fit="15,11">${esc(none?noGood(d).chip:b.label)}</span></div>`:`<span>${esc(d.note)}</span>`)+(home?"":sunPill(d.sun));
+  const l3=w.length?`<button type="button" class="dline" data-warn="${d.di}" style="--w:${warnCol(w[0])}" aria-label="Warning. ${w[0].title} ${w[0].when}. Open the full text">${SIGN}<span>${w[0].title} ${w[0].when}${w.length>1?" and more":""}</span><i class="ti ti-chevron-right" aria-hidden="true"></i></button>`
+    :`<span data-fit="14.5,11.5">${failed||(showBest&&!none&&b.why?b.why:none?noteHtml(d):esc(vibe(d).head))}</span>`;
+  return `<div class="head"><div class="l1"><h1 ${home?'id="headline" ':""}data-fit="29,18">${esc(title)}</h1>${home?'<button type="button" class="info" data-how aria-label="How to read the dial">i</button>':""}</div><div class="l2"${home?' id="bestline"':""}>${l2}</div><div class="l3">${l3}</div></div>`;
 }
+function fitText(root){root.querySelectorAll("[data-fit]").forEach(e=>{let [n,min]=e.dataset.fit.split(",").map(Number);e.style.fontSize=n+"px";const box=e.matches("h1")?e:e.parentElement;while(n>min&&(box.scrollWidth>box.clientWidth+1||e.scrollWidth>e.clientWidth+1&&e.clientWidth>0))e.style.fontSize=(n-=.5)+"px"})}
+function story(d,home){
+  const b=bestOut(d),none=!b||b.none,v=vibe(d),l=[home?(none?noGood(d).sub:""):v.body+(v.caveat?" "+v.caveat:"")];
+  if(showBest&&!none)l.push(dangers(d).length?b.note:b.fineNote,b.text);
+  return `<div class="story"><b>${esc(v.head)}</b>${esc(l.filter(Boolean).join(" "))}</div>`;
+}
+document.addEventListener("click",e=>{
+  if(e.target.closest("[data-how]")){if(!days.length)return;$("legend").innerHTML=legendHtml();$("howRing").innerHTML=demoDial(days[0],["rain","sun","wind"],true);$("how").showModal();$("how").scrollTop=0;sweep($("howTry"));return}
+  const w=e.target.closest("[data-warn]");if(w){const d=days[+w.dataset.warn];$("wDay").textContent=d.di?d.long:"Today";$("wBody").innerHTML=dangerBox(d);$("warn").showModal()}
+});
+$("wClose").addEventListener("click",()=>$("warn").close());
 
 /* home */
 function renderHome(){
   const d=days[0];
-  const g=goodHours(d);
-  const b0=bestOut(d);
-  if(dayOver(d)||(b0&&b0.past)){const n=noGood(d),o=dayOver(d);$("headline").textContent=o?n.head:"The good hours have passed";$("subline").textContent=o?n.sub:`They were ${b0.short}.`}
-  else if(g>=1){$("headline").textContent=g===1?"1 good hour today":`${g} good hours today`;$("subline").textContent=vibe(d).head}
-  else{const bo=bestOut(d),n=noGood(d);const win=bo&&!bo.none;
-    $("headline").textContent=win?"Keep it short today":n.head;
-    $("subline").textContent=win?`The best window is ${bo.short}.`:n.sub}
+  const g=goodHours(d),b0=bestOut(d),n=noGood(d),win=b0&&!b0.none;
+  const title=dayOver(d)?n.head:g>=1?(b0.past?"The good hours have passed":g===1?"1 good hour today":`${g} good hours today`):win?"Keep it short today":n.head;
+  $("topHome").innerHTML=topCard(d,title,true);fitText($("topHome"));
   $("today").innerHTML=`<div class="card hero clk" data-i="0" tabindex="0" aria-label="Today: ${esc(d.note)}. Press Enter for details.">
 <div class="ctop"><div><b>Today</b><span>${r0(d.tmax)}° / ${r0(d.tmin)}° · ${fmtSunShort(d.sun)}</span></div></div>
-${ringHtml(d)}<div class="note">${noteHtml(d)}</div><div class="hint">Hold and slide around the dial to see any hour</div>${goChip(d)}</div>`;
+${ringHtml(d)}<div class="note">${noteHtml(d)}</div><div class="layerbar">${layerBar()}</div><div class="hint">Hold and slide around the dial to see any hour</div>${story(d,true)}</div>`;
   /* next 24 hours */
   const now=pnow(),h0=now.getHours(),i0=allHours.findIndex(x=>x.date===d.date&&x.h===h0);
   const list=allHours.slice(Math.max(0,i0),Math.max(0,i0)+25);
@@ -626,7 +732,7 @@ ${ringHtml(d)}<div class="note">${noteHtml(d)}</div><div class="hint">Hold and s
   $("rows").innerHTML=days.slice(1).map(d=>{const b=showBest?bestOut(d):null;
     return `<div class="row" data-i="${d.di}" role="link" tabindex="0" aria-label="${esc(d.long)}: ${esc(d.note)}">
 <div class="d"><b>${esc(d.wd)}</b><span>${d.dnum}</span></div>
-<div class="t"><div>${esc(d.note)}</div>${b?`<div class="g${b.none?" none":""}">${b.none?"":'<span class="walk"></span>'}${esc(b.none?b.short:b.short)}</div>`:""}${sunPill(d.sun)}</div>
+<div class="t"><div>${esc(d.note)}</div>${dangerLine(d)}${b?`<div class="g${b.none?" none":""}">${b.none?"":'<span class="walk"></span>'}<span style="overflow:hidden;text-overflow:ellipsis">${esc(b.short)}${b.fine?`<span class="fine">&nbsp; fine ${esc(b.fine)}</span>`:""}</span></div>`:""}${sunPill(d.sun)}</div>
 <div class="hl"><b>${r0(d.tmax)}°</b> <span>${r0(d.tmin)}°</span></div>${miniSvg(d)}</div>`}).join("");
 }
 function renderHeader(){
@@ -647,8 +753,8 @@ function showTime(el,ev){
   const a=ang(t),c=Math.cos(a),sn=Math.sin(a);
   mk.setAttribute("visibility","visible");mk2.setAttribute("visibility","visible");
   mk.setAttribute("x1",cx+dr*c);mk.setAttribute("y1",cy+dr*sn);mk.setAttribute("x2",cx+(EDGE+2)*c);mk.setAttribute("y2",cy+(EDGE+2)*sn);
-  mk2.setAttribute("x1",cx+8*c);mk2.setAttribute("y1",cy+8*sn);mk2.setAttribute("x2",cx+dr*c);mk2.setAttribute("y2",cy+dr*sn);
-  mid.innerHTML=`${tempHtml(x.t)}<span class="tm">${clockTime(t)}</span>`;
+  const q=+ring.querySelector("svg").dataset.core;mk2.setAttribute("x1",cx+q*c);mk2.setAttribute("y1",cy+q*sn);mk2.setAttribute("x2",cx+dr*c);mk2.setAttribute("y2",cy+dr*sn);
+  mid.innerHTML=tempHtml(x.t);
   const sr=frac(d.sunrise),ss=frac(d.sunset),night=sr!=null&&ss!=null&&(t<sr||t>=ss);
   el.querySelector(".note").textContent=`${clockTime(t)}, ${r0(x.t)}°. `+hourText(x,night);
   el.classList.add("scrub");
@@ -664,10 +770,10 @@ function bindScrub(box,canOpen){
   box.addEventListener("pointermove",ev=>{if(ev.pointerType!=="mouse")return;const el=ev.target.closest(".clk"),onRing=ev.target.closest(".ring");
     if(scrub&&(scrub!==el||!onRing)){endScrub(scrub);scrub=null}if(el&&onRing){scrub=el;showTime(el,ev)}});
   box.addEventListener("pointerleave",ev=>{if(ev.pointerType==="mouse"&&scrub){endScrub(scrub);scrub=null}});
-  box.addEventListener("pointerdown",ev=>{if(ev.pointerType==="mouse"){const el=ev.target.closest(".clk");downAt=el?{x:ev.clientX,y:ev.clientY,el}:null}});
+  box.addEventListener("pointerdown",ev=>{if(ev.pointerType==="mouse"&&!ev.target.closest("button")){const el=ev.target.closest(".clk");downAt=el?{x:ev.clientX,y:ev.clientY,el}:null}});
   box.addEventListener("pointerup",ev=>{if(ev.pointerType!=="mouse")return;if(canOpen&&downAt&&Math.hypot(ev.clientX-downAt.x,ev.clientY-downAt.y)<=10){const el=ev.target.closest(".clk")||downAt.el;if(el)openDay(+el.dataset.i)}downAt=null});
   const pt=t=>({clientX:t.clientX,clientY:t.clientY});
-  box.addEventListener("touchstart",ev=>{const el=ev.target.closest(".clk");if(!el||ev.touches.length!==1){tDown=null;return}
+  box.addEventListener("touchstart",ev=>{const el=ev.target.closest(".clk");if(!el||ev.target.closest("button")||ev.touches.length!==1){tDown=null;return}
     const t=ev.touches[0];tDown={x:t.clientX,y:t.clientY,el,onRing:!!ev.target.closest(".ring")};clearTimeout(tTimer);if(!tDown.onRing)return;
     tTimer=setTimeout(()=>{if(!tDown)return;tScrub=el;scrubbing=true;showTime(el,{clientX:tDown.x,clientY:tDown.y})},170)},{passive:true});
   box.addEventListener("touchmove",ev=>{const t=ev.touches[0];if(!t)return;if(tScrub){ev.preventDefault();showTime(tScrub,pt(t));return}
@@ -679,21 +785,21 @@ function bindScrub(box,canOpen){
   box.addEventListener("touchend",ev=>tEnd(ev,false),{passive:false});
   box.addEventListener("touchcancel",ev=>tEnd(ev,true),{passive:false});
   box.addEventListener("contextmenu",ev=>{if(ev.target.closest(".clk"))ev.preventDefault()});
-  if(canOpen)box.addEventListener("keydown",ev=>{if(ev.key!=="Enter"&&ev.key!==" ")return;const el=ev.target.closest(".clk");if(!el)return;ev.preventDefault();openDay(+el.dataset.i)});
+  if(canOpen)box.addEventListener("keydown",ev=>{if(ev.key!=="Enter"&&ev.key!==" ")return;const el=ev.target.closest(".clk");if(!el||ev.target.closest("button"))return;ev.preventDefault();openDay(+el.dataset.i)});
 }
 document.addEventListener("click",ev=>{
   const bar=ev.target.closest(".layerbar");if(!bar)return;
   const redraw=()=>{applyLayers();if(days.length){renderHome();if(open!=null)renderDash()}};
-  if(ev.target.closest("[data-best]")){showBest=!showBest;store.set("rr-best",showBest);redraw();return}
+  if(ev.target.closest("[data-best]")){showBest=!showBest;store.set("rr-best",showBest);redraw();if(showBest)explain("best");return}
   const b=ev.target.closest("[data-layer]");if(!b)return;const k=b.dataset.layer;
   if(layers.length===1&&layers[0]===k){b.classList.add("nudge");setTimeout(()=>b.classList.remove("nudge"),400);return}
   layers=LAYERS.map(l=>l[0]).filter(x=>x===k?!layers.includes(k):layers.includes(x));
   while(layers.length>3){const drop=layers.find(x=>x!==k);layers=layers.filter(x=>x!==drop)}
-  store.set("rr-layers2",layers);redraw();
+  store.set("rr-layers2",layers);redraw();if(layers.includes(k))explain(k);
 });
 applyLayers();
 bindScrub($("today"),true);
-bindScrub($("dashBody"),false);
+bindScrub($("dashBody"),false);bindTry();
 $("rows").addEventListener("click",e=>{const r=e.target.closest(".row");if(r)openDay(+r.dataset.i)});
 $("rows").addEventListener("keydown",e=>{if(e.key!=="Enter"&&e.key!==" ")return;const r=e.target.closest(".row");if(r){e.preventDefault();openDay(+r.dataset.i)}});
 
@@ -715,7 +821,7 @@ function route(){
   if(!places.length){open=null;show("places");renderPlaces();showResults("");return}
   if(location.hash==="#places"){open=null;show("places");renderPlaces();return}
   if(i>=0&&days[i]){open=i;show("dash");renderDash();window.scrollTo(0,0)}
-  else{open=null;show("home")}
+  else{open=null;show("home");maybeGuide()}
 }
 window.addEventListener("hashchange",route);
 const goHome=()=>{history.replaceState(null,"",location.pathname+location.search);route();window.scrollTo(0,0)};
@@ -724,7 +830,6 @@ $("back").addEventListener("click",goBack);
 $("pBack").addEventListener("click",goBack);
 $("placeBtn").addEventListener("click",()=>location.hash="places");
 $("listBtn").addEventListener("click",()=>location.hash="places");
-$("howBtn").addEventListener("click",()=>{$("legend").innerHTML=legendHtml();$("how").showModal()});
 $("howClose").addEventListener("click",()=>$("how").close());
 
 function vibe(d){
@@ -753,7 +858,7 @@ function vibe(d){
     if(maybe.length)extra.push("There's a small chance of a shower, but it will most likely stay dry.")}
   {let best=null,c=null;
    d.slots.filter(o=>o.k>=6&&o.k<21).forEach(o=>{const sunny=o.r.sunS>=1800&&!(o.r.mm>=MINMM&&o.r.p>=LIKELY);if(sunny){if(c&&c.e===o.k)c.e=o.k+1;else c={s:o.k,e:o.k+1};if(!best||c.e-c.s>best.e-best.s)best={...c}}else c=null});
-   if(best&&(d.sun||0)>=3600)extra.unshift(best.e-best.s>=2?`The best sun is between ${hh(best.s)} and ${hh(best.e)}.`:`The best chance of sun is around ${hh(best.s)}.`);}
+   const bo=bestOut(d);if(best&&(d.sun||0)>=3600&&!(bo&&bo.reason===0))extra.unshift(best.e-best.s>=2?`The best sun is between ${hh(best.s)} and ${hh(best.e)}.`:`The best chance of sun is around ${hh(best.s)}.`);}
   {const air=airState(d),dry=!thunder.length&&!n,sunny=dry&&sunRatio>=0.5&&cloud<60;
    if(air==="poor"){if(dry)head=sunny?"Sunny, but the air is poor.":"A dry day, but the air is poor.";else extra.push("The air is poor too.");tip="Keep time outside short and stay away from busy roads."}
    else if(air==="partly"){if(dry)head=sunny?"Sunny, but the air is poor for part of the day.":"Dry, but the air is poor for part of the day.";else extra.push("The air is poor for part of the day.");tip="Go out when the air is better."}
@@ -772,88 +877,63 @@ function fmtTime(s){return s?s.slice(11,16):"?"}
 function fmtSun(sec){if(sec==null)return "?";const h=Math.floor(sec/3600),m=r0(sec%3600/60);return m?`${h}h ${m}m`:`${h}h`}
 
 /* day page */
-const SHOWK=["temp","rain","sun","wind","air"];
-let shown=Object.assign({temp:1,rain:1,sun:1,wind:0,air:0},store.get("gh-show")||{});
-const SCOL={temp:"#D9773A",rain:"#4F86B8",sun:"#D99A2B",wind:"#6B7A8C",air:"#5E9A5A"};
 function renderDash(){
-  const d=days[open],v=vibe(d),hasAir=d.full.some(x=>x.aqi!=null);
+  const d=days[open];
   $("dashPlace").textContent=place.mine?"My location":place.name;
-  const aqs=d.full.filter(x=>x.aqi!=null&&x.h>=START&&x.h<END).map(x=>x.aqi),aqMax=aqs.length?Math.max(...aqs):null;
-  const tiles=[
-    ["rain",d.pk==="snow"?"ti-snowflake":"ti-droplet",d.pk==="snow"?"Snow":"Rain",d.pk==="snow"&&d.snowCm>=0.1?`${d.snowCm.toFixed(1)} cm`:d.rainSum!=null?`${d.rainSum.toFixed(1)} mm`:"?",d.pmax!=null?`up to ${r0(d.pmax)}%`:""],
-    ["sun","ti-sun","Sun",(d.sun||0)<1800?"None":fmtSun(d.sun),`${fmtTime(d.sunrise)} to ${fmtTime(d.sunset)}`],
-    ["temp","ti-temperature","Temp",`${r0(d.tmax)}° / ${r0(d.tmin)}°`,(()=>{const f=d.hours.length?Math.min(...d.hours.map(x=>x.feels)):null;return f!=null?`feels ${r0(f)}° at coldest`:""})()],
-    ["wind","ti-wind","Wind",d.windMax!=null?`${r0(d.windMax)} km/h`:"?",d.gust!=null?`gusts ${r0(d.gust)}`:""],
-  ];
-  if(hasAir)tiles.push(["air","ti-leaf","Air",cap(airWord(aqMax??0)),"in daylight"]);
-  $("dashBody").innerHTML=`<div class="dvibe"><h1>${esc(d.long)}</h1><b>${esc(v.head)}</b><p>${esc(v.body)}${v.caveat?" "+esc(v.caveat):""}</p></div>
-<div class="layerbar">${layerBar()}</div>
-<div class="card big clk" data-i="${open}" aria-label="Dial for ${esc(d.long)}">${ringHtml(d)}<div class="note">${noteHtml(d)}</div><div class="hint">Hold and slide around the dial to see any hour</div>${goChip(d)}</div>
-<div class="card panel"><h2>THROUGH THE DAY</h2>
-<div class="tiles${tiles.length===4?" four":""}">${tiles.map(t=>`<button type="button" class="tile${shown[t[0]]?" on":""}" data-t="${t[0]}" aria-pressed="${!!shown[t[0]]}" style="--c:${SCOL[t[0]]}"><span class="k"><i class="ti ${t[1]}" aria-hidden="true"></i>${t[2]}</span><b>${esc(t[3])}</b><small>${esc(t[4])}</small></button>`).join("")}</div>
-<div class="icrow" id="icrow"></div><svg id="chart" role="img" aria-label="Through the day. Drag to see each hour."></svg>
-<div id="chartRead"></div>
-${hasAir&&shown.air?`<div class="cap">Air quality through the day</div><div class="strip" id="airstrip"></div>`:""}
-<p class="small">Tap a card to add or remove its line. Slide on the chart to see any hour.</p></div>
+  $("dashBody").innerHTML=`${topCard(d,d.long)}
+<div class="card big clk" data-i="${open}" aria-label="Dial for ${esc(d.long)}">${ringHtml(d)}<div class="note">${noteHtml(d)}</div><div class="layerbar">${layerBar()}</div><div class="hint">Hold and slide around the dial to see any hour</div>${story(d)}</div>
+<div class="card panel" id="rowsPanel"><h2>THROUGH THE DAY</h2><svg id="chart" role="img" aria-label="Temperature, sun, rain, wind and air through the day. Slide to see each hour."></svg><p class="small">Hold and slide to see any hour</p></div>
 <div class="sunrow"><div><img src="${icon("sunrise")}" alt=""><span>Sunrise<b>${fmtTime(d.sunrise)}</b></span></div><div><img src="${icon("sunset")}" alt=""><span>Sunset<b>${fmtTime(d.sunset)}</b></span></div></div>`;
   $("dayStrip").innerHTML=days.map((x,j)=>`<button type="button" class="dchip" data-j="${j}" role="tab" aria-label="${esc(x.long)}"${j===open?' aria-current="true" aria-selected="true"':' aria-selected="false"'}><b>${esc(j===0?"Today":x.wd)}</b>${miniSvg(x)}<span>${r0(x.tmax)}°</span></button>`).join("");
   const c=$("dayStrip").querySelector('[aria-current="true"]');if(c)$("dayStrip").scrollTo({left:c.offsetLeft-($("dayStrip").clientWidth-c.offsetWidth)/2,behavior:"auto"});
-  $("dayNav").innerHTML=`<button type="button" data-step="-1"${open===0?" disabled":""}>Previous day</button><button type="button" data-step="1"${open===days.length-1?" disabled":""}>Next day</button>`;
-  drawChart();
+  fitText($("dashBody"));drawChart();
 }
 function goDay(j){if(j<0||j>=days.length||j===open)return;history.replaceState(null,"","#day-"+(j+1));open=j;renderDash();window.scrollTo(0,0)}
-$("dashBody").addEventListener("click",e=>{const t=e.target.closest(".tile[data-t]");if(!t)return;const k=t.dataset.t;
-  if(shown[k]&&SHOWK.filter(x=>shown[x]&&x!=="air").length===1&&k!=="air")return;shown[k]=shown[k]?0:1;store.set("gh-show",shown);const y=window.scrollY;renderDash();window.scrollTo(0,y)});
 $("dayStrip").addEventListener("click",e=>{const b=e.target.closest(".dchip");if(b)goDay(+b.dataset.j)});
-$("dayNav").addEventListener("click",e=>{const b=e.target.closest("button[data-step]");if(b)goDay(open+ +b.dataset.step)});
 document.addEventListener("keydown",e=>{if(open==null||$("dash").hidden||/INPUT|TEXTAREA/.test(e.target.tagName))return;if(e.key==="ArrowLeft")goDay(open-1);else if(e.key==="ArrowRight")goDay(open+1)});
 
-let cursorK=null,cursorDay=null,drag=false;
+/* one quiet row for each element on a shared time line. The day's summary is on the left, hold and slide to read one hour in every row */
+function smoothPath(p){
+  const n=p.length,sl=p.slice(1).map((q,i)=>(q[1]-p[i][1])/(q[0]-p[i][0])),t=p.map((_,i)=>i===0?sl[0]:i===n-1?sl[n-2]:sl[i-1]*sl[i]<=0?0:2*sl[i-1]*sl[i]/(sl[i-1]+sl[i]));
+  let o=`M${p[0][0].toFixed(1)} ${p[0][1].toFixed(1)}`;const f=v=>v.toFixed(1);
+  for(let i=0;i<n-1;i++){const w=(p[i+1][0]-p[i][0])/3;o+=`C${f(p[i][0]+w)} ${f(p[i][1]+t[i]*w)} ${f(p[i+1][0]-w)} ${f(p[i+1][1]-t[i+1]*w)} ${f(p[i+1][0])} ${f(p[i+1][1])}`}
+  return o;
+}
 function drawChart(){
   const svg=$("chart");if(!svg||open==null)return;
-  const d=days[open],H=d.full,n=H.length||24;
-  const Wd=svg.clientWidth||340,Ht=190,pl=8,pr=8,top=12,bot=160;
-  const step=(Wd-pl-pr)/n,X=i=>pl+(i+.5)*step;
-  const lines=["temp","rain","sun","wind"];
-  const vals={temp:H.map(x=>x.t),rain:d.slots.map(o=>o.r.mm),sun:d.slots.map(o=>Math.min(1,o.r.sunS/3600)),wind:H.map(x=>x.wind)};
-  const rng={temp:[Math.min(...vals.temp)-1,Math.max(...vals.temp)+1],rain:[0,Math.max(2,...vals.rain)],sun:[0,1],wind:[0,Math.max(40,...vals.wind)]};
-  const Y=(key,v)=>{const r=rng[key];return bot-(v-r[0])/((r[1]-r[0])||1)*(bot-top)};
-  const sr=frac(d.sunrise),ss=frac(d.sunset);
-  let o="";
-  if(sr!=null)o+=`<rect x="${pl}" y="${top}" width="${Math.max(0,sr*step)}" height="${bot-top}" fill="var(--track)" opacity=".7"/>`;
-  if(ss!=null)o+=`<rect x="${pl+ss*step}" y="${top}" width="${Math.max(0,(24-ss)*step)}" height="${bot-top}" fill="var(--track)" opacity=".7"/>`;
-  o+=`<line x1="${pl}" y1="${bot}" x2="${Wd-pr}" y2="${bot}" stroke="var(--line)"/>`;
-  if(shown.rain)d.slots.forEach((s,i)=>{const mm=s.r.mm;if(mm<MINMM)return;const y=Y("rain",mm);o+=`<rect x="${(pl+i*step+1).toFixed(1)}" y="${y.toFixed(1)}" width="${(step-2).toFixed(1)}" height="${(bot-y).toFixed(1)}" rx="2" fill="${s.r.snow?"#c9d6e6":SCOL.rain}" opacity="${s.r.p>=LIKELY?.9:.35}"/>`});
-  if(showBest){const b=bestOut(d);if(b&&!b.none)b.parts.forEach(r=>{o+=`<rect x="${(pl+r.s*step).toFixed(1)}" y="${bot+3}" width="${((r.e-r.s)*step).toFixed(1)}" height="5" rx="2.5" fill="var(--go${r.l})"/>`})}
-  lines.forEach(key=>{if(!shown[key]||key==="rain")return;
-    o+=`<polyline fill="none" stroke="${SCOL[key]}" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round" points="${vals[key].map((v,i)=>`${X(i).toFixed(1)},${Y(key,v).toFixed(1)}`).join(" ")}"/>`});
-  const every=Wd<500?4:3;let icons="";
-  H.forEach((x,i)=>{if(x.h%every===0&&x.h>0){icons+=`<img src="${icon(hourKey(x,d.slots[i]?.r))}" alt="" style="left:${(X(i)/Wd*100).toFixed(2)}%">`;o+=`<text x="${X(i)}" y="${Ht-6}" text-anchor="middle" font-size="11" fill="var(--soft)" font-family="Inter,system-ui">${x.h}:00</text>`}});
-  const act=lines.filter(k=>shown[k]&&k!=="rain");
-  o+=`<g id="cur" visibility="hidden"><line id="curl" y1="${top-4}" y2="${bot}" stroke="var(--ink)" stroke-width="1.5" opacity=".55"/>${act.map(k=>`<circle id="cur-${k}" r="5" fill="${SCOL[k]}" stroke="var(--card)" stroke-width="2"/>`).join("")}</g>`;
-  svg.setAttribute("viewBox",`0 0 ${Wd} ${Ht}`);svg.innerHTML=o;$("icrow").innerHTML=icons;
-  const setCursor=k=>{
-    const x=X(k);$("cur").setAttribute("visibility","visible");$("curl").setAttribute("x1",x);$("curl").setAttribute("x2",x);
-    act.forEach(key=>{const c=$("cur-"+key);c.setAttribute("cx",x);c.setAttribute("cy",Y(key,vals[key][k]))});
-    const hx=H[k],r=d.slots[k].r,night=sr!=null&&ss!=null&&(k+.5<sr||k+.5>ss);
-    const item=(key,ic,big,small)=>`<div class="ritem" style="--c:${SCOL[key]}"><i class="ti ${ic}" aria-hidden="true"></i><div><b>${esc(big)}</b><span>${esc(small)}</span></div></div>`;
-    let rows="";
-    if(shown.temp)rows+=item("temp","ti-temperature",`${r0(hx.t)}°`,`feels like ${r0(hx.feels)}°`);
-    if(shown.rain){if(r.mm>=MINMM){const amt=r.snow&&r.snowCm>0.05?`${r.snowCm.toFixed(1)} cm`:`${r.mm.toFixed(1)} mm`,lw=levelWord(level(r.mm),r.snow);rows+=item("rain",r.snow?"ti-snowflake":"ti-droplet",amt,r.p>=LIKELY?`${lw}, ${r0(r.p)}%`:`maybe ${lw.toLowerCase()}, ${r0(r.p)}%`)}
-      else rows+=item("rain","ti-droplet","Dry",r.p>=10?`${r0(r.p)}% chance`:"no rain expected")}
-    if(shown.sun)rows+=item("sun","ti-sun",night?"Dark":`${r0(r.sunS/60)} min`,night?"night":"of sun this hour");
-    if(shown.wind)rows+=item("wind","ti-wind",`${r0(hx.wind)} km/h`,(hx.dir!=null?`from the ${compass(hx.dir)}`:"wind")+(hx.gust!=null&&hx.gust>=40?`, gusts ${r0(hx.gust)}`:""));
-    if(shown.air&&hx.aqi!=null)rows+=item("air","ti-leaf",cap(airWord(hx.aqi)),`index ${r0(hx.aqi)}`);
-    $("chartRead").innerHTML=`<div class="rtime">${hh(k)}</div><div class="rgrid">${rows}</div>`;
+  const d=days[open],H=d.full,hasAir=H.some(x=>x.aqi!=null),names=["Temperature","Sun",d.pk==="snow"?"Snow":"Rain","Wind",...(hasAir?["Air"]:[])];
+  const Wd=svg.clientWidth||340,L=96,top=20,row=50,W0=Wd-L,dx=W0/24,bot=top+row*names.length,Ht=bot+18,mid=i=>top+row*(i+.5),X=t=>L+t*dx;
+  const aqs=H.filter(x=>x.aqi!=null).map(x=>x.aqi);
+  const day=[`${r0(d.tmax)}° / ${r0(d.tmin)}°`,(d.sun||0)<1800?"None":d.sun<3600?r0(d.sun/60)+"m":fmtSunShort(d.sun).replace(" sun",""),(d.rainSum||0)<.1?"Dry":d.pk==="snow"&&d.snowCm>=.1?`${d.snowCm.toFixed(1)} cm`:`${d.rainSum.toFixed(1)} mm`,`to ${r0(d.windMax||0)} km/h`,hasAir?cap(airWord(Math.max(...aqs))):""];
+  const text=(x,y,t,o={})=>`<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" font-size="${o.s||11}" font-weight="${o.w||400}" text-anchor="${o.a||"middle"}" fill="var(--${o.c||"soft"})"${o.id?` id="${o.id}"`:""}>${t}</text>`,inX=x=>Math.min(Wd-13,Math.max(L+13,x));
+  let o=`<defs><clipPath id="bands">${[1,3,4].map(i=>`<rect x="${L}" y="${mid(i)-6}" width="${W0}" height="12" rx="6"/>`).join("")}</clipPath></defs>`;
+  if(showBest){const b=bestOut(d);if(b&&!b.none)b.parts.filter(r=>b.reason==null||r.l===3).forEach(r=>{o+=`<rect x="${X(r.s).toFixed(1)}" y="${top}" width="${((r.e-r.s)*dx).toFixed(1)}" height="${bot-top}" rx="8" fill="var(--go3)" opacity="${isDark()?.2:.12}"/>`})}
+  names.forEach((n,i)=>{o+=text(0,mid(i)-5,n,{a:"start",s:12})+text(0,mid(i)+13,esc(day[i]),{a:"start",s:14,w:600,c:"ink",id:"v"+i})});
+  /* temperature: a smooth line that never overshoots, only its high and low marked */
+  const T=H.map(x=>x.t),lo=Math.min(...T),hi=Math.max(...T),P=T.map((t,k)=>[X(k+.5),mid(0)+9-(t-lo)/Math.max(1,hi-lo)*18]);
+  o+=`<path d="${smoothPath(P)}" fill="none" stroke="var(--temp)" stroke-width="2" stroke-linecap="round"/>`;
+  [[hi,-8],[lo,16]].forEach(([t,off],i)=>{if(i&&hi-lo<1)return;const p=P[T.indexOf(t)];o+=`<circle cx="${p[0]}" cy="${p[1]}" r="2.5" fill="var(--temp)"/>`+text(inX(p[0]),p[1]+off,r0(t)+"°",{w:500})});
+  const band=(i,f)=>{o+=`<g clip-path="url(#bands)"><rect x="${L}" y="${mid(i)-6}" width="${W0}" height="12" fill="var(--track)" opacity=".6"/>`;for(let k=0;k<24;k++){const c=f(k);if(c)o+=`<rect x="${X(k).toFixed(1)}" y="${mid(i)-6}" width="${(dx+.4).toFixed(1)}" height="12" fill="${c[0]}" opacity="${c[1]}"/>`}o+="</g>"};
+  band(1,k=>{const s=d.slots[k]?d.slots[k].r.sunS/3600:0;return s<.05?null:["#E2A847",(.2+.8*Math.min(1,s)).toFixed(2)]});
+  const fl=mid(2)+14;o+=`<rect x="${L}" y="${fl}" width="${W0}" height="1" fill="var(--line)"/>`;
+  d.slots.forEach(({k,r})=>{if(r.mm<MINMM)return;const h=Math.max(4,28*Math.min(1,Math.sqrt(r.mm/8)));o+=`<rect x="${(X(k)+1).toFixed(1)}" y="${(fl-h).toFixed(1)}" width="${(dx-2).toFixed(1)}" height="${h.toFixed(1)}" rx="2" fill="${rainShade(r.mm)}" opacity="${r.p>=LIKELY?1:.4}"/>`});
+  band(3,k=>H[k]?[windCol(blow(H[k])),1]:null);
+  if(hasAir)band(4,k=>H[k]&&H[k].aqi!=null?[airCol(H[k].aqi),1]:null);
+  [6,12,18].forEach(h=>o+=text(X(h),bot+14,h));
+  o+=`<g id="mark"><rect id="mline" y="${top}" width="1.5" height="${bot-top}" fill="var(--ink)"/>${text(0,13,"",{w:500,id:"mtime"})}</g>`;
+  svg.setAttribute("viewBox",`0 0 ${Wd} ${Ht}`);svg.style.height=Ht+"px";svg.innerHTML=o;
+  const set=k=>{
+    const t=pnow(),x=k!=null?X(k+.5):d.di===0?X(t.getHours()+t.getMinutes()/60):null;$("mark").setAttribute("visibility",x==null?"hidden":"visible");
+    if(x!=null){$("mline").setAttribute("x",x-.75);$("mline").setAttribute("opacity",k==null?.3:.75);$("mtime").setAttribute("x",inX(x));$("mtime").textContent=k==null?"now":hh(k)}
+    let v=day;if(k!=null&&H[k]&&d.slots[k]){const x=H[k],r=d.slots[k].r;v=[r0(x.t)+"°",r.sunS>=60?r0(r.sunS/60)+" min":"None",r.mm<MINMM?"Dry":r.snow&&r.snowCm>.05?r.snowCm.toFixed(1)+" cm":r.mm.toFixed(1)+" mm",r0(x.wind)+" km/h",x.aqi!=null?cap(airWord(x.aqi)):"Unknown"]}
+    names.forEach((_,i)=>$("v"+i).textContent=v[i]);
   };
-  if(cursorDay!==open){cursorDay=open;cursorK=null}
-  if(cursorK==null)cursorK=d.di===0?Math.min(n-1,pnow().getHours()):12;
-  setCursor(cursorK);
-  const kAt=ev=>{const r=svg.getBoundingClientRect();return Math.max(0,Math.min(n-1,Math.floor(((ev.clientX-r.left)/r.width*Wd-pl)/step)))};
-  svg.onpointerdown=ev=>{drag=true;try{svg.setPointerCapture(ev.pointerId)}catch(e){}cursorK=kAt(ev);setCursor(cursorK)};
-  svg.onpointermove=ev=>{if(drag||ev.pointerType==="mouse"){cursorK=kAt(ev);setCursor(cursorK)}};
-  svg.onpointerup=svg.onpointercancel=()=>{drag=false};
-  if($("airstrip")){const parts=d.full.map((x,i)=>{const c=x.aqi!=null?airCol(x.aqi):"transparent",a=((pl+i*step)/Wd*100).toFixed(2),b2=((pl+(i+1)*step)/Wd*100).toFixed(2);return `${c} ${a}%,${c} ${b2}%`}).join(",");$("airstrip").style.background=`linear-gradient(to right,transparent ${(pl/Wd*100).toFixed(2)}%,${parts},transparent ${((pl+n*step)/Wd*100).toFixed(2)}%),var(--track)`}
+  set(null);
+  const at=ev=>{const r=svg.getBoundingClientRect();return Math.max(0,Math.min(23,Math.floor(((ev.clientX-r.left)/r.width*Wd-L)/dx)))};
+  let drag=false;
+  svg.onpointerdown=ev=>{drag=true;set(at(ev))};
+  svg.onpointermove=ev=>{if(drag||ev.pointerType==="mouse")set(at(ev))};
+  svg.onpointerup=ev=>{drag=false;if(ev.pointerType!=="mouse")set(null)};svg.onpointercancel=svg.onpointerleave=()=>{drag=false;set(null)};
 }
 let lastCW=null;
 new ResizeObserver(()=>{const c=$("chart"),w=c?c.clientWidth:null;if(w!==lastCW){lastCW=w;drawChart()}}).observe($("dash"));
@@ -879,9 +959,9 @@ async function load(){
     const aq=await readAir(ar);
     const b=buildDays(await r.json(),aq);if(my!==lseq)return;
     days=b.days;allHours=b.all;tzOff=b.off;
-    $("status").textContent="Updated "+new Date().toLocaleTimeString("en-GB",{hour:"2-digit",minute:"2-digit"});
-    renderAll();route();
-  }catch(e){if(my===lseq)$("status").textContent="Couldn't reach the weather service. Check your internet connection."}
+    failed="";$("status").textContent="Updated "+new Date().toLocaleTimeString("en-GB",{hour:"2-digit",minute:"2-digit"});
+    renderAll();route();maybeGuide();
+  }catch(e){if(my!==lseq)return;failed="Couldn't reach the weather service.";$("status").textContent=failed+" Check your internet connection.";if(days.length)renderHome()}
 }
 function renderAll(){applyLayers();renderHome();if(open!=null)renderDash();if(!$("places").hidden)renderPlaces()}
 function setPlace(i){cur=i;place=places[i];savePlaces();load();if(!$("places").hidden)renderPlaces()}
@@ -907,7 +987,7 @@ ${editing?`<div class="ed"><button type="button" data-up="${i}" aria-label="Move
   places.forEach((p,i)=>placeSummary(p).then(v=>{
     const g=document.querySelector(`[data-g="${i}"]`),im=document.querySelector(`[data-im="${i}"]`),tt=document.querySelector(`[data-tt="${i}"]`);if(!g)return;
     im.src=icon(v.key);im.style.opacity=1;tt.textContent=r0(v.t)+"°";
-    if(v.best&&!v.best.none){g.className="g";g.innerHTML=`<span class="walk"></span>Good hours ${v.best.past?"were ":""}${esc(v.best.short)}`}else{g.className="g none";g.textContent=v.best?v.best.text:""}
+    if(v.best&&!v.best.none){g.className="g";g.innerHTML=`<span class="walk"></span>Best hours ${v.best.bestPast?"were ":""}${esc(v.best.short)}`}else{g.className="g none";g.textContent=v.best?v.best.text:""}
   }).catch(()=>{}));
 }
 $("plist").addEventListener("click",e=>{
