@@ -619,7 +619,7 @@ function disc(d,dr,C,core){
     if(lit){const a0=ang(sr),a1=ang(ss);o+=`<path d="M${C[0]} ${C[1]}L${C[0]+r*Math.cos(a0)} ${C[1]+r*Math.sin(a0)}A${r} ${r} 0 ${ss-sr>12?1:0} 1 ${C[0]+r*Math.cos(a1)} ${C[1]+r*Math.sin(a1)}Z" fill="var(--${y})"/>`}return o};
   let o=pie(dr,"nightc","dayc");if(!core)return o;
   const night=lit?24-(ss-sr):24;
-  if(night>=3)[[.2,.5,1.1],[.52,.66,.8],[.83,.4,.95]].forEach(([t,out,s])=>{const a=ang((lit?ss:12)+night*t),r=core+(dr-core)*out;o+=`<circle cx="${(C[0]+r*Math.cos(a)).toFixed(2)}" cy="${(C[1]+r*Math.sin(a)).toFixed(2)}" r="${s}" fill="#C8D6E4"/>`});
+  if(night>=3)[[.2,.5,.7],[.52,.66,.5],[.83,.4,.6]].forEach(([t,out,s])=>{const a=ang((lit?ss:12)+night*t),r=core+(dr-core)*out;o+=`<circle cx="${(C[0]+r*Math.cos(a)).toFixed(2)}" cy="${(C[1]+r*Math.sin(a)).toFixed(2)}" r="${s}" fill="#C8D6E4" opacity=".5"/>`});
   return o+pie(core,"coren","cored");
 }
 function clockSvg(d){
