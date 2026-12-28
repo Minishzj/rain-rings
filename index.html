@@ -160,6 +160,7 @@ dialog{max-height:calc(100% - 32px);overflow:auto}
 .row>img{width:36px;height:36px;flex:none}
 .row .t{flex:1;min-width:0;line-height:1.3}
 .row .t div{font-size:13px;color:var(--soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row .t>div:first-child{white-space:normal;text-wrap:balance}
 .row .t .g{color:var(--go);font-weight:600;display:flex;align-items:center;gap:5px}
 .row .t .g.none{color:var(--soft);font-weight:400}
 .row .t .g .walk{width:9px;height:13px}
@@ -410,8 +411,8 @@ function summarise(date,di,full,D){
     const early=(sure.length?sure:nt).every(x=>x.early);
     note=sure.length?(early?cap(nw)+" early, then "+(wet.length||nt.some(x=>!x.early)?"mostly dry":"dry"):wet.length?cap(nw)+" mostly at night":"Dry by day, "+nw+" at night"):wet.length?"Small chance of "+KW:nt.length?"Small chance of "+nw+(early?" early":" at night"):"Dry"}
   else if(n>=8)note=KC+" most of the day";
-  else if(blocks.length===1&&n===1)note="Short "+(pk==="snow"?"snow ":"")+"shower between "+hh(blocks[0].s)+" and "+hh(blocks[0].e);
-  else if(blocks.length===1)note=(blocks[0].e>=24?KC+" from "+hh(blocks[0].s):KC+" "+hh(blocks[0].s)+" to "+hh(blocks[0].e));
+  else if(blocks.length===1&&n===1)note="Short "+(pk==="snow"?"snow ":"")+"shower between "+blocks[0].s+" and "+blocks[0].e;
+  else if(blocks.length===1)note=(blocks[0].e>=24?KC+" from "+blocks[0].s:KC+" "+blocks[0].s+" to "+blocks[0].e);
   else note=pk==="rain"?"Showers on and off":KC+" on and off";
   const d=new Date(date+"T12:00:00");
   const label=di===0?"Today":di===1?"Tomorrow":d.toLocaleDateString("en-GB",{weekday:"short"});
