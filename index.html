@@ -21,14 +21,14 @@
   --bgc:#F4EFE4;--card:rgba(252,248,240,.93);--card2:rgba(252,248,240,.75);--ink:#2F3833;--soft:#66655A;--line:#E4DCCB;--track:#E8E0CF;
   --rain:#5E8CB0;--sun:#E2A847;--sunbar:#E2A03A;--sunbar2:#EFC777;--go:#4F7D4B;--go1:#B7C6B1;--go2:#77A670;--go3:#1F6B2E;--chip:#E3ECDD;--chipink:#3E6B3A;--on:#2F3833;--onink:#FBF7EF;--field:rgba(255,255,255,.88);
   --nightc:#2E3A4B;--dayc:#5E84A0;--dayg:#6F93AE;--nightg:#3D4B60;--shadow:0 6px 20px rgba(40,30,10,.10);--bgimg:url(assets/bg-light.jpg);--sky:#8b95a6;
-  --rain0:#AEC6DA;--rain1:#5593D0;--rain2:#0F4FAE;--warn:#9A4A00;--coren:#94A8BF;--cored:#C3D9E6;--temp:#C96A30;--severe:#B3261E;
+  --rain0:#AEC6DA;--rain1:#5593D0;--rain2:#0F4FAE;--wind0:#CFC8BA;--wind1:#B69DEC;--wind2:#7A3BD2;--wind3:#2E0866;--warn:#9A4A00;--coren:#94A8BF;--cored:#C3D9E6;--temp:#C96A30;--severe:#B3261E;
 }
 :root[data-theme=dark]{
   --bgc:#1C2639;--card:rgba(30,40,58,.9);--card2:rgba(30,40,58,.7);--ink:#F1EBDD;--soft:#AEB6C3;--line:#34405A;--track:#2C3850;
   --rain:#8CB4D8;--sun:#E9B04F;--sunbar:#F0B445;--sunbar2:#A98B55;--go:#86B981;--go1:#92A693;--go2:#5FA663;--go3:#1F9E3E;--chip:#E8EFE2;--chipink:#3E6B3A;--on:#F1EBDD;--onink:#1C2639;--field:rgba(20,27,43,.92);
   --nightc:#141B2B;--dayc:#3D6185;--dayg:#4D7399;--nightg:#222D45;--shadow:0 6px 20px rgba(0,0,0,.25);--bgimg:url(assets/bg-dark.jpg);--sky:#7c879a;
   /* deeper and more saturated is stronger, but vivid enough never to sink into the dark ring */
-  --rain0:#93A9BF;--rain1:#5F9EE6;--rain2:#2B78FF;--warn:#FFB75E;--coren:#7F93AD;--cored:#AAC6D8;--temp:#E08A55;--severe:#FF8A7A;
+  --rain0:#93A9BF;--rain1:#5F9EE6;--rain2:#2B78FF;--wind0:#48546F;--wind1:#7868C6;--wind2:#B76EFF;--wind3:#FFA6F2;--warn:#FFB75E;--coren:#7F93AD;--cored:#AAC6D8;--temp:#E08A55;--severe:#FF8A7A;
 }
 *{box-sizing:border-box;min-width:0}
 html{background:var(--bgc)}
@@ -107,6 +107,7 @@ a{color:var(--go)}
 .ctop span{font-size:13px;color:var(--soft)}
 .ctop img{width:48px;height:48px;flex:none}
 .note{font-size:14px;color:var(--soft);text-align:center;min-height:22px;display:flex;align-items:center;justify-content:center}
+body.windy .clk:not(.try) .note{min-height:42px}
 .scrub .note{color:var(--ink)}
 .hours img,.pc img{filter:drop-shadow(0 1px 2px rgba(70,55,30,.28))}
 :root[data-theme=dark] .hours img,:root[data-theme=dark] .pc img{filter:none}
@@ -358,10 +359,15 @@ function airCol(a){const st=[[0,[150,214,190]],[20,[110,196,150]],[40,[238,200,7
 function airWord(a){return a<20?"good":a<40?"fair":a<60?"moderate":a<80?"poor":a<100?"very poor":"extremely poor"}
 /* clear steps, not a fade. Strong gusts count even when the average speed is modest */
 const blow=x=>Math.max(x.wind,(x.gust||0)*2/3);
-/* every km/h has its own shade, on the same number people read. The five colors sit at 5, 15, 25, 35 and 45 km/h. Light mode only gets darker and dark mode only gets brighter, so the order is always clear. Dangerous gusts always get the strongest color */
-const WIND={light:[[214,207,228],[198,179,236],[139,82,214],[67,16,143],[28,0,60]],dark:[[74,82,118],[112,102,176],[148,80,238],[217,135,255],[255,159,242]]};
-const windShade=v=>{const c=WIND[isDark()?"dark":"light"],t=Math.max(0,Math.min(4,(v-5)/10)),i=Math.min(3,Math.floor(t));return `rgb(${c[i].map((a,j)=>Math.round(a+(c[i+1][j]-a)*(t-i))).join(",")})`};
-const windCol=x=>windShade((x.gust||0)>=75?45:r0(x.wind));
+/* wind you would notice: 0 below 20 km/h, breezy from 20, windy from 30, strong from 40. Same number people read. Dangerous gusts are always strong */
+const windLevel=x=>{const v=r0(x.wind);return (x.gust||0)>=75||v>=40?3:v>=30?2:v>=20?1:0};
+/* when it blows most, in words */
+function windText(d){
+  const H=d.full,l=H.map(windLevel),top=Math.max(...l),m=Math.max(...H.filter((x,i)=>l[i]===top).map(x=>r0(x.wind)));
+  if(!top)return (d.gust||0)>=45?`Light wind, gusts up to ${r0(d.gust)} km/h`:`Calm all day, up to ${m} km/h`;
+  let s=H.findIndex((x,i)=>l[i]===top&&r0(x.wind)===m),e=s+1;while(s>0&&l[s-1]===top)s--;while(e<H.length&&l[e]===top)e++;
+  return (e-s>=20?["","Breezy","Windy","Strong wind"][top]+" all day":`Windiest ${s} to ${e}`)+`, up to ${m} km/h`;
+}
 const windRange=d=>{const l=d.full.map(x=>r0(x.wind)),a=Math.min(...l),b=Math.max(...l);return a===b?`${b} km/h`:`${a} to ${b} km/h`};
 function rainShade(mm){return `var(--rain${mm>=4?2:mm>=1?1:0})`}
 function hourText(x,night){
@@ -608,7 +614,9 @@ function layerSegs(d,key,r,w){
     for(let k=0;k<24;k++){const sl=d.slots.find(y=>y.k===k);if(!sl)continue;const a0=Math.max(k,sr),a1=Math.min(k+1,ss);if(a1<=a0)continue;o+=seg(a0,a1,r,sunShade(sl.r.sunS/((a1-a0)*3600)),w,false)}
     return o;
   }
-  for(let k=0;k<24;k++){const x=d.full.find(y=>y.h===k);if(!x)continue;o+=seg(k,k+1,r,windCol(x),w,false)}
+  /* calm hours stay empty, like dry hours on the rain ring */
+  const lv=k=>{const x=d.full.find(y=>y.h===k);return x?windLevel(x):0};
+  for(let k=0;k<24;){let e=k+1;const l=lv(k);while(e<24&&e!==12&&lv(e)===l)e++;if(l)o+=seg(k,e,r,`var(--wind${l})`,w,false);k=e}
   return o;
 }
 /* day and night: a plain day slice, a few stars in the night, and a lighter inner circle that keeps the temperature readable. Blues only, so nothing looks like sun */
@@ -654,7 +662,7 @@ function legendHtml(){
   return row("Going out",[["var(--go3)","Best"],["var(--go1)","Fine"]])+
     row("Rain",[["var(--rain0)","Light"],["var(--rain1)","Normal"],["var(--rain2)","Heavy"]])+
     row("Sun",[[sunShade(0),"Cloud"],[sunShade(.5),"Some sun"],[sunShade(1),"Full sun"]])+
-    row("Wind in km/h",[["Calm","0 to 9"],["Light","10 to 19"],["Breezy","20 to 29"],["Windy","30 to 39"],["Strong","40 and up"]].map(([n,k],i)=>[windShade(i*10+5),`${n}<br>${k}`]));
+    row("Wind in km/h",[["Calm","Under 20"],["Breezy","20 to 29"],["Windy","30 to 39"],["Strong","40 and up"]].map(([n,k],i)=>[`var(--${i?"wind"+i:"track"})`,`${n}<br>${k}`]));
 }
 /* draws a dial with other rings than the ones chosen on screen */
 function demoDial(d,ls,best){const a=layers,b=showBest;layers=ls;showBest=best;const o=clockSvg(d)+`<div class="mid">${midDefault(d)}</div>`;layers=a;showBest=b;return o}
@@ -683,17 +691,19 @@ $("gSkip").addEventListener("click",endGuide);
 $("guide").addEventListener("close",()=>store.set("gh-guided",true));
 function bindTry(){bindScrub($("gTry"),false);bindScrub($("howTry"),false)}
 /* say for a moment what the new ring shows. The other rings stay as they are */
-const RINGTEXT={rain:"Rain ring. A deeper color means heavier rain.",sun:"Sun ring. Gold is full sun, grey is cloud.",wind:d=>`Wind ${windRange(d)}. Stronger color, more wind.`};
+const RINGTEXT={rain:"Rain ring. A deeper color means heavier rain.",sun:"Sun ring. Gold is full sun, grey is cloud."};
 let expT=null;
 function explain(key){
   clearTimeout(expT);const els=[...document.querySelectorAll(".clk:not(.try)")];
-  els.forEach(el=>{const t=RINGTEXT[key];el.querySelector(".note").textContent=typeof t==="string"?t:t(days[+el.dataset.i])});
+  els.forEach(el=>{el.querySelector(".note").textContent=RINGTEXT[key]});
   expT=setTimeout(()=>els.forEach(el=>{if(el.isConnected&&!el.classList.contains("scrub"))el.querySelector(".note").innerHTML=noteHtml(days[+el.dataset.i])}),2600);
 }
-function applyLayers(){document.body.dataset.layers=Math.max(0,layers.length-1);document.querySelectorAll(".layerbar").forEach(e=>e.innerHTML=layerBar())}
+function applyLayers(){document.body.classList.toggle("windy",layers.includes("wind"));document.body.dataset.layers=Math.max(0,layers.length-1);document.querySelectorAll(".layerbar").forEach(e=>e.innerHTML=layerBar())}
 function fmtSunShort(sec){if(!sec||sec<1800)return "no sun";const h=sec/3600;return (h<10&&h%1>=0.25&&h%1<0.75?Math.floor(h)+".5":String(r0(h)))+"h sun"}
 function sunPill(sec){if(!sec||sec<1800)return "";const t=sec<3600?r0(sec/60)+"m":fmtSunShort(sec).replace(" sun","");return `<span class="sunpill">${t} sun</span>`}
-function noteHtml(d){if(d.pk==="snow"&&d.snowCm>=0.5)return esc(d.note)+`, about ${d.snowCm<2?d.snowCm.toFixed(1):r0(d.snowCm)} cm`;return esc(d.note)+(d.total>=0.5?`, about ${d.total<2?d.total.toFixed(1):r0(d.total)} mm`:"")}
+/* with Wind on, a second line says when it blows most */
+function noteHtml(d){return `<span>${rainNote(d)}${layers.includes("wind")?`<br>${windText(d)}`:""}</span>`}
+function rainNote(d){if(d.pk==="snow"&&d.snowCm>=0.5)return esc(d.note)+`, about ${d.snowCm<2?d.snowCm.toFixed(1):r0(d.snowCm)} cm`;return esc(d.note)+(d.total>=0.5?`, about ${d.total<2?d.total.toFixed(1):r0(d.total)} mm`:"")}
 /* same height whatever the weather, so the dial never moves. Longer text goes under the dial */
 let failed="";
 function topCard(d,title,home){
@@ -792,7 +802,7 @@ document.addEventListener("click",ev=>{
   const b=ev.target.closest("[data-layer]");if(!b)return;const k=b.dataset.layer;
   if(layers.length===1&&layers[0]===k){b.classList.add("nudge");setTimeout(()=>b.classList.remove("nudge"),400);return}
   layers=LAYERS.map(l=>l[0]).filter(x=>x===k?!layers.includes(k):layers.includes(x));
-  store.set("rr-layers2",layers);redraw();if(layers.includes(k))explain(k);
+  store.set("rr-layers2",layers);redraw();if(layers.includes(k)&&RINGTEXT[k])explain(k);
 });
 applyLayers();
 bindScrub($("today"),true);
@@ -899,9 +909,9 @@ function smoothPath(p){
 function drawChart(){
   const svg=$("chart");if(!svg||open==null)return;
   const d=days[open],H=d.full,hasAir=H.some(x=>x.aqi!=null),names=["Temperature","Sun",d.pk==="snow"?"Snow":"Rain","Wind",...(hasAir?["Air"]:[])];
-  const Wd=svg.clientWidth||340,L=96,top=20,row=50,W0=Wd-L,dx=W0/24,bot=top+row*names.length,Ht=bot+18,mid=i=>top+row*(i+.5),X=t=>L+t*dx;
+  const Wd=svg.clientWidth||340,L=102,top=20,row=50,W0=Wd-L,dx=W0/24,bot=top+row*names.length,Ht=bot+18,mid=i=>top+row*(i+.5),X=t=>L+t*dx;
   const aqs=H.filter(x=>x.aqi!=null).map(x=>x.aqi);
-  const day=[`${r0(d.tmax)}° / ${r0(d.tmin)}°`,(d.sun||0)<1800?"None":d.sun<3600?r0(d.sun/60)+"m":fmtSunShort(d.sun).replace(" sun",""),(d.rainSum||0)<.1?"Dry":d.pk==="snow"&&d.snowCm>=.1?`${d.snowCm.toFixed(1)} cm`:`${d.rainSum.toFixed(1)} mm`,`to ${r0(d.windMax||0)} km/h`,hasAir?cap(airWord(Math.max(...aqs))):""];
+  const day=[`${r0(d.tmax)}° / ${r0(d.tmin)}°`,(d.sun||0)<1800?"None":d.sun<3600?r0(d.sun/60)+"m":fmtSunShort(d.sun).replace(" sun",""),(d.rainSum||0)<.1?"Dry":d.pk==="snow"&&d.snowCm>=.1?`${d.snowCm.toFixed(1)} cm`:`${d.rainSum.toFixed(1)} mm`,windRange(d),hasAir?cap(airWord(Math.max(...aqs))):""];
   const text=(x,y,t,o={})=>`<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" font-size="${o.s||11}" font-weight="${o.w||400}" text-anchor="${o.a||"middle"}" fill="var(--${o.c||"soft"})"${o.id?` id="${o.id}"`:""}>${t}</text>`,inX=x=>Math.min(Wd-13,Math.max(L+13,x));
   let o=`<defs><clipPath id="bands">${[1,4].map(i=>`<rect x="${L}" y="${mid(i)-6}" width="${W0}" height="12" rx="6"/>`).join("")}</clipPath></defs>`;
   if(showBest){const b=bestOut(d);if(b&&!b.none)b.parts.filter(r=>b.reason==null||r.l===3).forEach(r=>{o+=`<rect x="${X(r.s).toFixed(1)}" y="${top}" width="${((r.e-r.s)*dx).toFixed(1)}" height="${bot-top}" rx="8" fill="var(--go3)" opacity="${isDark()?.2:.12}"/>`})}
@@ -915,9 +925,9 @@ function drawChart(){
   band(1,k=>{const s=d.slots[k]?d.slots[k].r.sunS/3600:0;return s<.05?null:["#E2A847",(.2+.8*Math.min(1,s)).toFixed(2)]});
   const fl=mid(2)+14;o+=`<rect x="${L}" y="${fl}" width="${W0}" height="1" fill="var(--line)"/>`;
   d.slots.forEach(({k,r})=>{if(r.mm<MINMM)return;const h=Math.max(4,28*Math.min(1,Math.sqrt(r.mm/8)));o+=`<rect x="${(X(k)+1).toFixed(1)}" y="${(fl-h).toFixed(1)}" width="${(dx-2).toFixed(1)}" height="${h.toFixed(1)}" rx="2" fill="${rainShade(r.mm)}" opacity="${r.p>=LIKELY?1:.4}"/>`});
-  /* wind: bars grow with the speed, in the same shades as the dial. The strongest and calmest hours get their number */
+  /* wind: bars grow with the speed, in the same colors as the dial, and calm hours are grey. The strongest and calmest hours get their number */
   const wf=mid(3)+16,wh=k=>Math.max(3,28*Math.min(1,H[k].wind/45)),ws=H.map(x=>r0(x.wind)),wx=Math.max(...ws),wn=Math.min(...ws),wi=ws.indexOf(wx),wj=ws.indexOf(wn);
-  H.forEach((x,k)=>{o+=`<rect class="wb" x="${(X(k)+.75).toFixed(1)}" y="${(wf-wh(k)).toFixed(1)}" width="${(dx-1.5).toFixed(1)}" height="${wh(k).toFixed(1)}" rx="2" fill="${windCol(x)}"/>`});
+  H.forEach((x,k)=>{o+=`<rect class="wb" x="${(X(k)+.75).toFixed(1)}" y="${(wf-wh(k)).toFixed(1)}" width="${(dx-1.5).toFixed(1)}" height="${wh(k).toFixed(1)}" rx="2" fill="var(--wind${windLevel(x)})"/>`});
   const wl=(k,v)=>{const y=wf-Math.max(...[k-1,k,k+1].filter(q=>H[q]).map(wh))-4;o+=text(inX(X(k+.5)),y,v,{w:500})};
   wl(wi,wx);if(wx-wn>=5&&Math.abs(wi-wj)>=3)wl(wj,wn);
   if(hasAir)band(4,k=>H[k]&&H[k].aqi!=null?[airCol(H[k].aqi),1]:null);
