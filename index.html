@@ -166,7 +166,7 @@ dialog{max-height:calc(100% - 32px);overflow:auto}
 .sunpill{display:inline-block;margin-top:3px;padding:2px 7px;border-radius:9px;background:#F7DD92;color:#5C4210;font-size:11px;font-weight:600;line-height:1.3;white-space:nowrap}
 .row .hl{width:56px;text-align:right;font-size:14px;flex:none}
 .row .hl span{color:var(--soft)}
-.row .mini{width:42px;height:42px;flex:none}
+.row .mini{width:50px;height:50px;flex:none}
 .row .chev{color:var(--soft);font-size:16px;flex:none}
 .foot{font-size:12.5px;color:var(--soft);text-align:center;margin:18px 0 0}
 
@@ -406,8 +406,9 @@ function summarise(date,di,full,D){
   if(storm)mood="storm";else if(pk!=="rain"&&n>0)mood="snow";else if(n>=6)mood="wet";else if(n>=2)mood="showers";
   else if(cloud<35)mood=n?"showers":"sun";else if(cloud<70)mood=n?"showers":"mixed";else mood=n?"showers":"grey";
   let note;const KW=kindWord(pk),KC=cap(KW);
-  if(!n){const nt=full.map(x=>x.next).filter((x,i)=>(full[i].h<START-1||full[i].h>=END-1)&&x.mm>=MINMM),sure=nt.filter(x=>x.p>=LIKELY),nw=(sure.length?sure:nt).some(x=>x.snow)?"snow":"rain";
-    note=sure.length?(wet.length?cap(nw)+" mostly at night":"Dry by day, "+nw+" at night"):wet.length?"Small chance of "+KW:nt.length?"Small chance of "+nw+" at night":"Dry"}
+  if(!n){const nt=full.filter(x=>(x.h<START-1||x.h>=END-1)&&x.next.mm>=MINMM).map(x=>({mm:x.next.mm,p:x.next.p,snow:x.next.snow,early:x.h<START-1})),sure=nt.filter(x=>x.p>=LIKELY),nw=(sure.length?sure:nt).some(x=>x.snow)?"snow":"rain";
+    const early=(sure.length?sure:nt).every(x=>x.early);
+    note=sure.length?(early?cap(nw)+" early, then "+(wet.length||nt.some(x=>!x.early)?"mostly dry":"dry"):wet.length?cap(nw)+" mostly at night":"Dry by day, "+nw+" at night"):wet.length?"Small chance of "+KW:nt.length?"Small chance of "+nw+(early?" early":" at night"):"Dry"}
   else if(n>=8)note=KC+" most of the day";
   else if(blocks.length===1&&n===1)note="Short "+(pk==="snow"?"snow ":"")+"shower between "+hh(blocks[0].s)+" and "+hh(blocks[0].e);
   else if(blocks.length===1)note=(blocks[0].e>=24?KC+" from "+hh(blocks[0].s):KC+" "+hh(blocks[0].s)+" to "+hh(blocks[0].e));
@@ -626,13 +627,15 @@ function clockSvg(d){
   return `<svg viewBox="0 0 ${S} ${S}" data-in="${dr.toFixed(1)}" data-core="${core}" aria-hidden="true">${TICKS}${disc(d,dr,null,core)}<g class="rain">${body}</g><g data-ring="best">${go}</g>${now}
 <line class="mk2" visibility="hidden" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/><line class="mk" visibility="hidden" stroke="var(--ink)" stroke-width="2.5" stroke-linecap="round"/></svg>`;
 }
-function miniSvg(d){
-  const C=[21,21];let o=`<circle cx="21" cy="21" r="15" fill="none" stroke="var(--track)" stroke-width="4"/>`;
-  d.slots.forEach(s=>{const x=s.r;if(x.mm<MINMM||!(x.p>=LIKELY))return;const c=clip(s.k,s.k+1);if(c){if(x.snow)o+=seg(c[0],c[1],15,"rgba(100,120,155,.6)",4.8,false,C);o+=seg(c[0],c[1],15,x.snow?"#fff":rainShade(x.mm),x.snow?3.6:4,false,C)}});
-  /* narrow outer bar: the sunny hours */
-  const sr=frac(d.sunrise),ss=frac(d.sunset);let sun="";
-  if(sr!=null&&ss!=null)d.slots.forEach(s=>{const a=Math.max(s.k,sr),b=Math.min(s.k+1,ss);if(b<=a)return;const t=s.r.sunS/((b-a)*3600);if(t>=.15)sun+=seg(a,b,19.5,t>=.5?"var(--sunbar)":"var(--sunbar2)",2.2,false,C)});
-  return `<svg class="mini" viewBox="0 0 42 42" aria-hidden="true">${disc(d,12,C)}${o}${sun}</svg>`;
+/* small day dials, same ring order as the big dial. Day bar: rain and the green go out line. Week list: thin green, rain and sun rings */
+function miniSvg(d,thin){
+  const C=[21,21],r=thin?15.4:15,w=thin?2.6:4,track=q=>`<circle cx="21" cy="21" r="${q}" fill="none" stroke="var(--track)" stroke-width="${w}"/>`;let o=track(r);
+  d.slots.forEach(s=>{const x=s.r;if(x.mm<MINMM||!(x.p>=LIKELY))return;const c=clip(s.k,s.k+1);if(c){if(x.snow)o+=seg(c[0],c[1],r,"rgba(100,120,155,.6)",w+.8,false,C);o+=seg(c[0],c[1],r,x.snow?"#fff":rainShade(x.mm),x.snow?w-.4:w,false,C)}});
+  if(thin){o+=track(11.4);const sr=frac(d.sunrise),ss=frac(d.sunset);
+    if(sr!=null&&ss!=null)d.slots.forEach(s=>{const a=Math.max(s.k,sr),b=Math.min(s.k+1,ss);if(b<=a)return;const t=s.r.sunS/((b-a)*3600);if(t>=.15)o+=seg(a,b,11.4,t>=.5?"var(--sunbar)":"var(--sunbar2)",w,false,C)})}
+  /* one green step deeper than on the big dial, a line this small looks paler */
+  const g=bestOut(d);if(g&&!g.none)g.parts.forEach(q=>{const c=clip(q.s,q.e);if(c)o+=seg(c[0],c[1],19.4,`var(--go${Math.min(3,q.l+1)})`,2.6,false,C)});
+  return `<svg class="mini" viewBox="0 0 42 42" aria-hidden="true">${disc(d,thin?8.9:12,C)}${o}</svg>`;
 }
 const tempHtml=t=>{const v=r0(t);return v<0?`<span class="dt"><u>−</u>${-v}<i>°</i></span>`:`<span class="dt">${v}<i>°</i></span>`};
 const midDefault=d=>{let t=d.tmax;if(d.di===0){const h=pnow().getHours(),x=d.full.find(y=>y.h===h);if(x&&x.t!=null)t=x.t}return tempHtml(t)};
@@ -724,7 +727,7 @@ ${ringHtml(d)}<div class="note">${noteHtml(d)}</div><div class="layerbar">${laye
     return `<div class="row" data-i="${d.di}" role="link" tabindex="0" aria-label="${esc(d.long)}: ${esc(d.note)}">
 <div class="d"><b>${esc(d.wd)}</b><span>${d.dnum}</span></div>
 <div class="t"><div>${esc(d.note)}</div>${dangerLine(d)}${b?`<div class="g${b.none?" none":""}">${b.none?"":'<span class="walk"></span>'}<span style="overflow:hidden;text-overflow:ellipsis">${esc(b.short)}${b.fine?`<span class="fine">&nbsp; fine ${esc(b.fine)}</span>`:""}</span></div>`:""}${sunPill(d.sun)}</div>
-<div class="hl"><b>${r0(d.tmax)}°</b> <span>${r0(d.tmin)}°</span></div>${miniSvg(d)}</div>`}).join("");
+<div class="hl"><b>${r0(d.tmax)}°</b> <span>${r0(d.tmin)}°</span></div>${miniSvg(d,true)}</div>`}).join("");
 }
 function renderHeader(){
   $("placeName").textContent=place.mine?"My location":place.name;
