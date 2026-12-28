@@ -19,13 +19,13 @@
 <style>
 :root{
   --bgc:#F4EFE4;--card:rgba(252,248,240,.93);--card2:rgba(252,248,240,.75);--ink:#2F3833;--soft:#66655A;--line:#E4DCCB;--track:#E8E0CF;
-  --rain:#5E8CB0;--sun:#E2A847;--go:#4F7D4B;--go1:#B7C6B1;--go2:#77A670;--go3:#1F6B2E;--chip:#E3ECDD;--chipink:#3E6B3A;--on:#2F3833;--onink:#FBF7EF;--field:rgba(255,255,255,.88);
+  --rain:#5E8CB0;--sun:#E2A847;--sunbar:#E2A03A;--sunbar2:#EFC777;--go:#4F7D4B;--go1:#B7C6B1;--go2:#77A670;--go3:#1F6B2E;--chip:#E3ECDD;--chipink:#3E6B3A;--on:#2F3833;--onink:#FBF7EF;--field:rgba(255,255,255,.88);
   --nightc:#2E3A4B;--dayc:#5E84A0;--dayg:#6F93AE;--nightg:#3D4B60;--shadow:0 6px 20px rgba(40,30,10,.10);--bgimg:url(assets/bg-light.jpg);--sky:#8b95a6;
   --rain0:#AEC6DA;--rain1:#5593D0;--rain2:#0F4FAE;--wind0:#D8D1DA;--wind1:#B3A8D0;--wind2:#8560C4;--wind3:#5A14A8;--warn:#9A4A00;--coren:#94A8BF;--cored:#C3D9E6;--temp:#C96A30;--severe:#B3261E;
 }
 :root[data-theme=dark]{
   --bgc:#1C2639;--card:rgba(30,40,58,.9);--card2:rgba(30,40,58,.7);--ink:#F1EBDD;--soft:#AEB6C3;--line:#34405A;--track:#2C3850;
-  --rain:#8CB4D8;--sun:#E9B04F;--go:#86B981;--go1:#92A693;--go2:#5FA663;--go3:#1F9E3E;--chip:#E8EFE2;--chipink:#3E6B3A;--on:#F1EBDD;--onink:#1C2639;--field:rgba(20,27,43,.92);
+  --rain:#8CB4D8;--sun:#E9B04F;--sunbar:#F0B445;--sunbar2:#A98B55;--go:#86B981;--go1:#92A693;--go2:#5FA663;--go3:#1F9E3E;--chip:#E8EFE2;--chipink:#3E6B3A;--on:#F1EBDD;--onink:#1C2639;--field:rgba(20,27,43,.92);
   --nightc:#141B2B;--dayc:#3D6185;--dayg:#4D7399;--nightg:#222D45;--shadow:0 6px 20px rgba(0,0,0,.25);--bgimg:url(assets/bg-dark.jpg);--sky:#7c879a;
   /* deeper and more saturated is stronger, but vivid enough never to sink into the dark ring */
   --rain0:#93A9BF;--rain1:#5F9EE6;--rain2:#2B78FF;--wind0:#4B5068;--wind1:#A9A0C6;--wind2:#A67FE8;--wind3:#A33DFF;--warn:#FFB75E;--coren:#7F93AD;--cored:#AAC6D8;--temp:#E08A55;--severe:#FF8A7A;
@@ -78,10 +78,6 @@ a{color:var(--go)}
 .tg{flex:1 1 0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:52px;padding:6px 2px;border-radius:14px;border:1px solid var(--line);background:var(--card);font-size:12px;font-weight:500;line-height:1.1;white-space:nowrap;overflow:hidden}
 .tg i{font-size:18px;line-height:1}
 .tg.on{background:var(--on);color:var(--onink);border-color:var(--on)}
-.tg.gob{flex:1.15 1 0;font-weight:600}
-.tg.gob .walk{width:13px;height:18px}
-.tg.gob.on{background:var(--chip);color:var(--chipink);border:1.5px solid var(--go)}
-.tg.gob:not(.on) .walk{opacity:.45}
 .tg.nudge{animation:nudge .35s}
 @keyframes nudge{25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
 
@@ -123,8 +119,6 @@ a{color:var(--go)}
 .gochip.none{background:var(--card2);color:var(--soft);font-weight:500}
 .gochip .walk{width:13px;height:18px}
 .row .t .g .fine{color:var(--soft);font-weight:400;font-size:12px}
-.ring.focus g[data-ring]:not(.hot){animation:fade 2.6s ease both}
-@keyframes fade{0%,100%{opacity:1}12%,85%{opacity:.2}}
 .guide{text-align:center}
 .try .note{min-height:3em;font-size:13.5px}
 .tip{position:absolute;width:36px;height:36px;margin:-18px;border-radius:50%;background:var(--ink);opacity:.35;pointer-events:none}
@@ -290,7 +284,7 @@ dialog p{margin:0 0 10px;font-size:15px}
 <p><b>Hold to see any hour.</b> Hold your finger on the dial and slide around it. Try it here.</p>
 <p>The circle is 24 hours, with noon at the top. From outside to inside you see the green arc, then rain, sun and wind here. In the middle, the light slice is daylight and the stars are night.</p>
 <div id="legend"></div>
-<p>Striped rain means a small chance. When the whole day is much the same, the arc has one shade of green.</p>
+<p>Striped rain means a small chance. Snow is white. When the whole day is much the same, the arc has one shade of green.</p>
 <button type="button" class="close" id="howClose">Got it</button>
 </dialog>
 
@@ -374,7 +368,7 @@ function hourText(x,night){
   }
   if(layers.includes("sun")){if(night)parts.push("Dark out.");else if(x.sunS>=2700)parts.push("Sunny.");else if(x.sunS>=600)parts.push(`Some sun (${r0(x.sunS/60)} min).`);else parts.push("Overcast.")}
   if(layers.includes("wind")){if(x.wind<5)parts.push("Hardly any wind.");else{const from=x.dir!=null?` from the ${compass(x.dir)}`:"",g=x.gust!=null&&x.gust>=40?`, gusts ${r0(x.gust)}`:"";parts.push(`Wind ${r0(x.wind)} km/h${from}${g}.`)}}
-  if(layers.includes("air"))parts.push(x.aqi!=null?`Air ${airWord(x.aqi)}.`:"Air not forecast yet.");
+  if(x.aqi!=null&&x.aqi>=60)parts.push(`Air ${airWord(x.aqi)}.`);
   return parts.join(" ");
 }
 
@@ -412,8 +406,8 @@ function summarise(date,di,full,D){
   if(storm)mood="storm";else if(pk!=="rain"&&n>0)mood="snow";else if(n>=6)mood="wet";else if(n>=2)mood="showers";
   else if(cloud<35)mood=n?"showers":"sun";else if(cloud<70)mood=n?"showers":"mixed";else mood=n?"showers":"grey";
   let note;const KW=kindWord(pk),KC=cap(KW);
-  if(!wet.length)note="Dry";
-  else if(!n)note="Small chance of "+KW;
+  if(!n){const nt=full.map(x=>x.next).filter((x,i)=>(full[i].h<START-1||full[i].h>=END-1)&&x.mm>=MINMM),sure=nt.filter(x=>x.p>=LIKELY),nw=(sure.length?sure:nt).some(x=>x.snow)?"snow":"rain";
+    note=sure.length?(wet.length?cap(nw)+" mostly at night":"Dry by day, "+nw+" at night"):wet.length?"Small chance of "+KW:nt.length?"Small chance of "+nw+" at night":"Dry"}
   else if(n>=8)note=KC+" most of the day";
   else if(blocks.length===1&&n===1)note="Short "+(pk==="snow"?"snow ":"")+"shower between "+hh(blocks[0].s)+" and "+hh(blocks[0].e);
   else if(blocks.length===1)note=(blocks[0].e>=24?KC+" from "+hh(blocks[0].s):KC+" "+hh(blocks[0].s)+" to "+hh(blocks[0].e));
@@ -442,7 +436,7 @@ function seg(t0,t1,r,stroke,w,dashed,C){
   return `<circle cx="${C[0]}" cy="${C[1]}" r="${r}" fill="none" stroke="${stroke}" stroke-width="${w}" stroke-dasharray="${da}" transform="rotate(${turn} ${C[0]} ${C[1]})"/>`;
 }
 function clip(s0,e0){const a=Math.max(s0,0),e=Math.min(e0,24);return e>a?[a,e]:null}
-let showBest=store.get("rr-best");if(showBest==null)showBest=true;
+let showBest=true;
 
 /* first hour you can still go out in. Earlier good hours stay on the dial, they just aren't advice any more */
 function fromHour(d){if(d.di!==0)return 0;const n=pnow();return n.getHours()+(n.getMinutes()>=50?1:0)}
@@ -591,8 +585,8 @@ function bestOut(d){
   out.text=text.trim();return d._best=out;
 }
 
-const LAYERS=[["rain","Rain","ti-droplet"],["sun","Sun","ti-sun"],["wind","Wind","ti-wind"],["air","Air","ti-leaf"]];
-let layers=(store.get("rr-layers2")||["rain","sun"]).filter(k=>LAYERS.some(l=>l[0]===k)).slice(0,3);
+const LAYERS=[["rain","Rain","ti-droplet"],["sun","Sun","ti-sun"],["wind","Wind","ti-wind"]];
+let layers=(store.get("rr-layers2")||["rain","sun"]).filter(k=>LAYERS.some(l=>l[0]===k));
 if(!layers.length)layers=["rain"];
 function layerSegs(d,key,r,w){
   let o="";
@@ -608,7 +602,6 @@ function layerSegs(d,key,r,w){
     for(let k=0;k<24;k++){const sl=d.slots.find(y=>y.k===k);if(!sl)continue;const a0=Math.max(k,sr),a1=Math.min(k+1,ss);if(a1<=a0)continue;o+=seg(a0,a1,r,sunShade(sl.r.sunS/((a1-a0)*3600)),w,false)}
     return o;
   }
-  if(key==="air"){for(let k=0;k<24;k++){const x=d.full.find(y=>y.h===k);if(!x||x.aqi==null)continue;o+=seg(k,k+1,r,airCol(x.aqi),w,false)}return o}
   for(let k=0;k<24;k++){const x=d.full.find(y=>y.h===k);if(!x||blow(x)<5)continue;o+=seg(k,k+1,r,windCol(blow(x)),w,false)}
   return o;
 }
@@ -635,33 +628,31 @@ function clockSvg(d){
 }
 function miniSvg(d){
   const C=[21,21];let o=`<circle cx="21" cy="21" r="15" fill="none" stroke="var(--track)" stroke-width="4"/>`;
-  d.slots.forEach(s=>{const x=s.r;if(x.mm<MINMM||!(x.p>=LIKELY))return;const c=clip(s.k,s.k+1);if(c)o+=seg(c[0],c[1],15,x.snow?"#fff":rainShade(x.mm),4,false,C)});
-  let go="";if(showBest){const b=bestOut(d);if(b&&!b.none){b.parts.forEach(r=>{const c=clip(r.s,r.e);if(c)go+=seg(c[0],c[1],19.5,`var(--go${r.l})`,2.2,false,C)})}}
-  return `<svg class="mini" viewBox="0 0 42 42" aria-hidden="true">${disc(d,12,C)}${o}${go}</svg>`;
+  d.slots.forEach(s=>{const x=s.r;if(x.mm<MINMM||!(x.p>=LIKELY))return;const c=clip(s.k,s.k+1);if(c){if(x.snow)o+=seg(c[0],c[1],15,"rgba(100,120,155,.6)",4.8,false,C);o+=seg(c[0],c[1],15,x.snow?"#fff":rainShade(x.mm),x.snow?3.6:4,false,C)}});
+  /* narrow outer bar: the sunny hours */
+  const sr=frac(d.sunrise),ss=frac(d.sunset);let sun="";
+  if(sr!=null&&ss!=null)d.slots.forEach(s=>{const a=Math.max(s.k,sr),b=Math.min(s.k+1,ss);if(b<=a)return;const t=s.r.sunS/((b-a)*3600);if(t>=.15)sun+=seg(a,b,19.5,t>=.5?"var(--sunbar)":"var(--sunbar2)",2.2,false,C)});
+  return `<svg class="mini" viewBox="0 0 42 42" aria-hidden="true">${disc(d,12,C)}${o}${sun}</svg>`;
 }
 const tempHtml=t=>{const v=r0(t);return v<0?`<span class="dt"><u>−</u>${-v}<i>°</i></span>`:`<span class="dt">${v}<i>°</i></span>`};
 const midDefault=d=>{let t=d.tmax;if(d.di===0){const h=pnow().getHours(),x=d.full.find(y=>y.h===h);if(x&&x.t!=null)t=x.t}return tempHtml(t)};
 const dnLegend=d=>{const sr=frac(d.sunrise),ss=frac(d.sunset);return sr==null||ss==null?"":`<div class="dn"><span><b style="background:var(--dayc)"></b>Day ${clockTime(sr)} to ${clockTime(ss)}</span><span><b style="background:var(--nightc)"></b>Night</span></div>`};
 const ringHtml=d=>`<div class="ring">${clockSvg(d)}<div class="mid">${midDefault(d)}</div></div>`;
-function rainLabel(){if(!days.length)return "Rain";const hs=days.some(d=>d.full.some(x=>x.mm>=MINMM&&x.snow)),hr=days.some(d=>d.full.some(x=>x.mm>=MINMM&&!x.snow));return hs&&hr?"Precip":hs?"Snow":"Rain"}
 function layerBar(){
-  return LAYERS.map(([k,n,ic])=>{if(k==="rain"){n=rainLabel();if(n==="Snow")ic="ti-snowflake"}
-    return `<button type="button" class="tg${layers.includes(k)?" on":""}" data-layer="${k}" aria-pressed="${layers.includes(k)}"><i class="ti ${ic}" aria-hidden="true"></i>${n}</button>`}).join("")+
-  `<button type="button" class="tg gob${showBest?" on":""}" data-best="1" aria-pressed="${showBest}"><span class="walk" aria-hidden="true"></span>Go out</button>`;
+  return LAYERS.map(([k,n,ic])=>`<button type="button" class="tg${layers.includes(k)?" on":""}" data-layer="${k}" aria-pressed="${layers.includes(k)}"><i class="ti ${ic}" aria-hidden="true"></i>${n}</button>`).join("");
 }
 function legendHtml(){
   const row=(n,l)=>`<div class="key"><b>${n}</b><div>${l.map(([c,t])=>`<span><i style="background:${c}"></i>${t}</span>`).join("")}</div></div>`;
   return row("Going out",[["var(--go3)","Best"],["var(--go1)","Fine"]])+
     row("Rain",[["var(--rain0)","Light"],["var(--rain1)","Normal"],["var(--rain2)","Heavy"]])+
     row("Sun",[[sunShade(0),"Cloud"],[sunShade(.5),"Some sun"],[sunShade(1),"Full sun"]])+
-    row("Wind",[["var(--wind0)","Calm"],["var(--wind1)","Breezy"],["var(--wind2)","Windy"],["var(--wind3)","Very strong"]])+
-    row("Air",[[airCol(20),"Good"],[airCol(40),"Moderate"],[airCol(80),"Poor"]]);
+    row("Wind",[["var(--wind0)","Calm"],["var(--wind1)","Breezy"],["var(--wind2)","Windy"],["var(--wind3)","Very strong"]]);
 }
 /* draws a dial with other rings than the ones chosen on screen */
 function demoDial(d,ls,best){const a=layers,b=showBest;layers=ls;showBest=best;const o=clockSvg(d)+`<div class="mid">${midDefault(d)}</div>`;layers=a;showBest=b;return o}
 /* first visit: build the dial in four steps with today's real weather */
 const STEPS=[["This is your day","The circle is 24 hours. Noon is at the top and midnight is at the bottom. The light slice is daylight and the stars are night.",[],false],
-  ["Each ring is one kind of weather","The outer ring is rain and the inner ring is sun. A deeper color means more of it. You can add wind and air with the buttons.",["rain","sun"],false],
+  ["Each ring is one kind of weather","The outer ring is rain and the inner ring is sun. A deeper color means more of it. You can add wind with the buttons.",["rain","sun"],false],
   ["Green means go out","Dark green marks the best hours. Pale green hours are fine too. The app looks at sun, rain, wind and air together.",["rain","sun"],true],
   ["Hold to see any hour","Hold your finger on the dial and slide around it. You see the weather and temperature of that hour. Try it here.",["rain","sun"],true]];
 let gStep=0;
@@ -683,13 +674,13 @@ $("gNext").addEventListener("click",()=>{if(gStep===3)endGuide();else{gStep++;dr
 $("gSkip").addEventListener("click",endGuide);
 $("guide").addEventListener("close",()=>store.set("gh-guided",true));
 function bindTry(){bindScrub($("gTry"),false);bindScrub($("howTry"),false)}
-/* fade the other rings for a moment and say what this one shows */
-const RINGTEXT={rain:"Rain ring. A deeper color means heavier rain.",sun:"Sun ring. Gold is full sun, grey is cloud.",wind:"Wind ring. A deeper color means harder wind.",air:"Air ring. Green is clean air, red is poor air.",best:"Green arc. Dark green is the best time to go out."};
+/* say for a moment what the new ring shows. The other rings stay as they are */
+const RINGTEXT={rain:"Rain ring. A deeper color means heavier rain.",sun:"Sun ring. Gold is full sun, grey is cloud.",wind:"Wind ring. A deeper color means harder wind."};
 let expT=null;
 function explain(key){
   clearTimeout(expT);const els=[...document.querySelectorAll(".clk:not(.try)")];
-  els.forEach(el=>{const ring=el.querySelector(".ring"),g=ring.querySelector(`[data-ring="${key}"]`);if(!g)return;g.classList.add("hot");ring.classList.add("focus");el.querySelector(".note").textContent=RINGTEXT[key]});
-  expT=setTimeout(()=>els.forEach(el=>{if(!el.isConnected)return;el.querySelector(".ring").classList.remove("focus");el.querySelectorAll(".hot").forEach(g=>g.classList.remove("hot"));if(!el.classList.contains("scrub"))el.querySelector(".note").innerHTML=noteHtml(days[+el.dataset.i])}),2600);
+  els.forEach(el=>{el.querySelector(".note").textContent=RINGTEXT[key]});
+  expT=setTimeout(()=>els.forEach(el=>{if(el.isConnected&&!el.classList.contains("scrub"))el.querySelector(".note").innerHTML=noteHtml(days[+el.dataset.i])}),2600);
 }
 function applyLayers(){document.body.dataset.layers=Math.max(0,layers.length-1);document.querySelectorAll(".layerbar").forEach(e=>e.innerHTML=layerBar())}
 function fmtSunShort(sec){if(!sec||sec<1800)return "no sun";const h=sec/3600;return (h<10&&h%1>=0.25&&h%1<0.75?Math.floor(h)+".5":String(r0(h)))+"h sun"}
@@ -790,11 +781,9 @@ function bindScrub(box,canOpen){
 document.addEventListener("click",ev=>{
   const bar=ev.target.closest(".layerbar");if(!bar)return;
   const redraw=()=>{applyLayers();if(days.length){renderHome();if(open!=null)renderDash()}};
-  if(ev.target.closest("[data-best]")){showBest=!showBest;store.set("rr-best",showBest);redraw();if(showBest)explain("best");return}
   const b=ev.target.closest("[data-layer]");if(!b)return;const k=b.dataset.layer;
   if(layers.length===1&&layers[0]===k){b.classList.add("nudge");setTimeout(()=>b.classList.remove("nudge"),400);return}
   layers=LAYERS.map(l=>l[0]).filter(x=>x===k?!layers.includes(k):layers.includes(x));
-  while(layers.length>3){const drop=layers.find(x=>x!==k);layers=layers.filter(x=>x!==drop)}
   store.set("rr-layers2",layers);redraw();if(layers.includes(k))explain(k);
 });
 applyLayers();
